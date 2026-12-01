@@ -14,7 +14,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Vendor versions Palette installs and checks: External Dependency Manager 1.2.190, GameAnalytics 8.3.1,
-  AppLovin MAX 8.7.1 (native SDK 13.7.1), Google Play Services ads identifier 18.3.0 (Adjust).
+  AppLovin MAX 8.7.1 (native SDK 13.7.1), Google Play Services ads identifier 18.3.0 (Adjust), Firebase 14.2.0.
+- Firebase 14 requires Android `AndroidMinSdkVersion` 24 or later, and reaches iOS builds only as Swift packages:
+  keep External Dependency Manager's Swift Package Manager Integration on. See Known Issues.
 
 ### Removed
 

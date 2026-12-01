@@ -16,6 +16,8 @@ How the Sorolla SDK interacts with Unity's Android build system across Unity ver
 | **Minimum Gradle** | 7.x | 7.x - 8.x | 8.13 (early 6.x patches), 9.1 (current 6.3 / 6.4 / 6.5 / 6.6.0 patches), 9.3.1 (6.6.2+) |
 | **JDK** | 11 or 17 | 17 | 17 |
 
+Firebase 14, which Palette installs, requires `AndroidMinSdkVersion` 24 (Android 7.0) or later on every Unity version.
+
 ---
 
 ## androidApplicationEntry

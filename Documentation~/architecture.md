@@ -338,7 +338,7 @@ public enum SdkRequirement { Core, PrototypeOnly, FullOnly, FullRequired, Option
 // Version constants
 public const string GA_VERSION = "8.0.1";
 public const string MAX_VERSION = "8.7.1";
-public const string FIREBASE_VERSION = "13.7.0";
+public const string FIREBASE_VERSION = "14.2.0";
 ```
 
 ---
