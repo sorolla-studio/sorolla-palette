@@ -14,9 +14,9 @@ Entry format: symptom, root cause, fix, prevention. Each entry records the date 
 
 **Root cause**: Firebase 13.7.0 requires External Dependency Manager 1.2.187 or later, which turns on its iOS Resolver's **Swift Package Manager Integration** by default. Firebase is then added to the Xcode project as Swift packages instead of CocoaPods; the other vendors stay on CocoaPods. A build that expects Firebase from CocoaPods no longer gets it. From Firebase 14.0.0, Swift packages are the only way Firebase reaches an iOS build.
 
-**Fix**: Build from Unity as usual. Xcode downloads the Firebase Swift packages during the build (it needs access to GitHub). If **Assets > External Dependency Manager > iOS Resolver > Settings > Swift Package Manager Integration** is off, turn it on, commit `ProjectSettings/GvhProjectSettings.xml`, and export again with **Replace**: with it off, Firebase 14 is left out of the Xcode project.
+**Fix**: Build from Unity as usual. Xcode downloads the Firebase Swift packages during the build (it needs access to GitHub). Palette turns **Assets > External Dependency Manager > iOS Resolver > Settings > Swift Package Manager Integration** on when scripts reload and before every build, because with it off Firebase 14 is left out of the Xcode project. Commit the changed `ProjectSettings/GvhProjectSettings.xml`, and if an Xcode project was exported with the setting off, export again with **Replace**.
 
-**Prevention**: Keep Swift Package Manager Integration on, and expect Firebase as Swift packages in the Xcode project, not in the `Podfile`.
+**Prevention**: Expect Firebase as Swift packages in the Xcode project, not in the `Podfile`.
 
 ---
 

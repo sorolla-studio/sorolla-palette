@@ -150,6 +150,12 @@ namespace Sorolla.Palette.Editor
                     fixes.Add("Turned off AppLovin's consent flow");
             });
 
+            Repair("iOS Swift packages", () =>
+            {
+                if (Edm4uSanitizer.EnableSwiftPackages())
+                    fixes.Add("Turned on External Dependency Manager's Swift Package Manager Integration: Firebase reaches iOS only as Swift packages");
+            });
+
             Repair("GameAnalytics whitelist spelling",
                 () => fixes.AddRange(FixGameAnalyticsWhitelistSpelling()));
 

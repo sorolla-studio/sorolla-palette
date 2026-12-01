@@ -676,6 +676,13 @@ build log. Every evaluated row is searched.
     Edm4uGradleConfig fixes the settings on domain reload, so the next resolve works fine.
 </summary>
 
+## Governs: Editor/Edm4uSanitizer.cs (Edm4uSanitizer.EnableSwiftPackages)
+
+From Firebase 14 the iOS libraries ship only as Swift packages: with the resolver's Swift
+Package Manager Integration off, the Xcode project gets no Firebase. A shipping game had it off
+on its release branch (found 2026-12-01). The fix runs inside `RunSafeAutoFixes` because a
+load-time `delayCall` never runs in a `-quit` build.
+
 ## Governs: Editor/FacebookPlatformValidator.cs (FacebookPlatformValidator)
 
 <summary>

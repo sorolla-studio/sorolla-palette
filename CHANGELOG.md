@@ -16,8 +16,9 @@ All notable changes to this project will be documented in this file.
 - Vendor versions Palette installs and checks: External Dependency Manager 1.2.190, GameAnalytics 8.3.1,
   AppLovin MAX 8.7.1 (native SDK 13.7.1), Google Play Services ads identifier 18.3.0 (Adjust), Firebase 14.2.0,
   Facebook 19.0.1. Palette now installs a fixed Facebook package version instead of the latest one.
-- Firebase 14 requires Android `AndroidMinSdkVersion` 24 or later, and reaches iOS builds only as Swift packages:
-  keep External Dependency Manager's Swift Package Manager Integration on. See Known Issues.
+- Firebase 14 requires Android `AndroidMinSdkVersion` 24 or later, and reaches iOS builds only as Swift packages.
+  Palette turns External Dependency Manager's Swift Package Manager Integration on, when scripts reload and before
+  every build: commit the changed `ProjectSettings/GvhProjectSettings.xml`. See Known Issues.
 - Facebook 19 also reaches iOS builds as a Swift package instead of CocoaPods, and needs iOS 15.0 or later.
   It adds screen titles and app link URLs to the events it sends, and sends sampled app screen layouts to Meta;
   both can be turned off in Meta Events Manager.

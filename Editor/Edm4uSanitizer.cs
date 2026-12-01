@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
@@ -55,6 +56,20 @@ namespace Sorolla.Palette.Editor
             }
 
             return duplicates;
+        }
+
+        internal static bool EnableSwiftPackages()
+        {
+            PropertyInfo enabled = AppDomain.CurrentDomain.GetAssemblies()
+                .Select(assembly => assembly.GetType("Google.IOSResolver"))
+                .FirstOrDefault(type => type != null)
+                ?.GetProperty("SwiftPackageManagerEnabled", BindingFlags.Public | BindingFlags.Static);
+
+            if (enabled == null || (bool)enabled.GetValue(null))
+                return false;
+
+            enabled.SetValue(null, true);
+            return true;
         }
 
         private static void CollectEdm4uPaths(string searchTerm, HashSet<string> paths)
