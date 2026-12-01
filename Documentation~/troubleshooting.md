@@ -194,14 +194,6 @@ pod --version
 4. Select your Apple Developer Team
 5. Connect device and let Xcode register it
 
-### Facebook SDK Swift Errors
-
-**Error**: `TournamentUpdater has no member 'update'`
-
-**Cause**: Facebook iOS SDK 18.0.2 breaking changes.
-
-**Fix**: Pin Facebook pods to exactly 18.0.1 (not `~> 18.0.1`).
-
 ### Firebase "GoogleService-Info.plist not found"
 
 1. Download from Firebase Console > Project Settings > iOS app
