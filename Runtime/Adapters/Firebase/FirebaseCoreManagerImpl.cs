@@ -6,9 +6,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Firebase Core Manager implementation. Registered at runtime.
-    /// </summary>
     internal class FirebaseCoreManagerImpl : IFirebaseCoreManager
     {
         const string Tag = "[Palette:FirebaseCore]";

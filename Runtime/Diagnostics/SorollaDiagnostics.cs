@@ -5,8 +5,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette
 {
-    // Diagnostic value types (enums + row/problem/event DTOs) live in SorollaDiagnostics.Types.cs.
-
     internal static partial class SorollaDiagnostics
     {
         const float IdentifierRefreshIntervalSeconds = 20f;
@@ -17,9 +15,6 @@ namespace Sorolla.Palette
         static readonly Queue<SorollaDiagnosticEventLogEntry> s_eventLog = new Queue<SorollaDiagnosticEventLogEntry>(MaxEventLogEntries);
         static readonly List<SorollaRuntimeProblem> s_runtimeProblems = new List<SorollaRuntimeProblem>(MaxRuntimeProblemEntries);
 
-        // Per-name event aggregation (count + last params). The 40-entry ring evicts boot events
-        // (first_open, consent_resolved) during a normal play session; this map is what makes ONE
-        // end-of-run snapshot sufficient. Bounded by distinct name count (the event taxonomy is curated).
         sealed class SorollaEventAggregate
         {
             public int Count;
@@ -29,16 +24,8 @@ namespace Sorolla.Palette
         static readonly Dictionary<string, SorollaEventAggregate> s_eventAggregates =
             new Dictionary<string, SorollaEventAggregate>(MaxEventAggregates);
 
-        // Reserved param key marking an event as QA/test-fired, injected by the console/bridge test
-        // actions. Flows to Firebase via the existing param plumbing (production-data hygiene on RC
-        // builds: tagging is the only thing separating test traffic from real players), and excludes
-        // the event from the game-integration health counters. GameAnalytics progression/economy/design
-        // APIs are schema-fixed and cannot carry it, so GameAnalytics test events stay untagged (DR-33).
         internal const string QaTestEventParam = "sorolla_qa_test";
 
-        // SDK-self custom events (DR-60): the SDK emits these itself, so they must never green the
-        // game-integration Activity rows. Excluded from the custom-event health counter; still logged
-        // and aggregated for visibility.
         static readonly HashSet<string> s_selfEventNames = new HashSet<string>
         {
             "consent_resolved",
@@ -46,10 +33,6 @@ namespace Sorolla.Palette
             "att_decision",
         };
 
-        // Depth of the current QA/test-action scope (console/bridge). While > 0, dispatched progression/
-        // economy/custom events are excluded from the game-integration health counters. Relies on the
-        // test action dispatching synchronously (post-init, the normal QA case); a pre-init test event
-        // would flush outside the scope. Main-thread; guarded by s_lock.
         static int s_testActionDepth;
         static int s_nextEventId;
         static int s_nextRuntimeProblemId;
@@ -77,15 +60,10 @@ namespace Sorolla.Palette
         static string s_adjustEnvironment = "Unknown";
 
         static bool s_purchaseTrackingAttached;
-        // Whether Palette.AttachPurchaseTracking ran this session AT ALL (wired, or skipped on null/duplicate) -
-        // scenario provenance (C2): distinguishes "store-init scenario not run" from "ran but not wired", so a
-        // parsed not-wired result AFTER the scenario ran can FAIL instead of collapsing to INCOMPLETE.
         static bool s_purchaseAttachAttempted;
         static int s_purchaseAcceptedCount;
         static int s_purchaseDuplicateCount;
         static string s_purchaseIssue = NoAdIssue;
-        /// <summary>The one "nothing came back yet" value for purchase verification: the coverage row and the
-        /// Activity row both key on it, so it is a constant rather than a literal in three places.</summary>
         internal const string NotObserved = "Not observed";
         static string s_purchaseVerification = NotObserved;
         static PurchaseVerificationState s_purchaseVerificationState = PurchaseVerificationState.NotObserved;
@@ -102,7 +80,6 @@ namespace Sorolla.Palette
         static bool s_interstitialLoaded;
         static bool s_interstitialCompleted;
         static bool s_adRevenueSeen;
-        /// <summary>The one "nothing went wrong" value for the ad and purchase issue rows.</summary>
         internal const string NoAdIssue = "No issue observed";
         static string s_lastAdIssue = NoAdIssue;
 
@@ -124,9 +101,6 @@ namespace Sorolla.Palette
         static bool s_adjustIdPresent;
         static string s_attributionSummary = "Not requested";
 
-        // Resolved GA4/Firebase consent-mode signals, recorded by the Palette consent-propagation
-        // layer (NOT inside an adapter, to stay out of Adapter Endpoint Review scope). Surface only;
-        // they do not drive adapter behavior.
         static bool s_consentSignalsKnown;
         static bool s_adStorageConsent;
         static bool s_adPersonalizationConsent;
@@ -157,10 +131,6 @@ namespace Sorolla.Palette
             s_unityLogInstalled = false;
         }
 
-        /// <summary>
-        ///     Palette's own lifecycle, recorded where it happens. Vendor facts arrive typed on the adapter
-        ///     diagnostics channel instead; nothing here re-reads the SDK's own log lines.
-        /// </summary>
         internal static void RecordAutoInitStarted()
         {
             lock (s_lock) { s_autoInitSeen = true; }
@@ -191,7 +161,6 @@ namespace Sorolla.Palette
             }
         }
 
-        /// <summary>Adjust's per-game configuration, read from the config rather than from its log line.</summary>
         internal static void RecordAdjustConfiguration(bool tokenConfigured, string environment)
         {
             lock (s_lock)
@@ -226,17 +195,12 @@ namespace Sorolla.Palette
         {
             lock (s_lock)
             {
-                if (s_testActionDepth > 0) return; // QA/test action: excluded from game-integration health
+                if (s_testActionDepth > 0) return;
                 if (status == "start") s_progressionStartCount++;
                 else s_progressionEndCount++;
             }
         }
 
-        /// <summary>
-        ///     A purchase the dedup ledger dropped as a duplicate. Recorded DIRECTLY at the drop site: the old
-        ///     log sniff looked for "duplicate transactionId", which the drop site never logs, so the counter
-        ///     could never fire.
-        /// </summary>
         internal static void RecordDuplicatePurchase()
         {
             lock (s_lock)
@@ -250,14 +214,12 @@ namespace Sorolla.Palette
         {
             lock (s_lock)
             {
-                if (s_testActionDepth > 0) return; // QA/test action: excluded from game-integration health
+                if (s_testActionDepth > 0) return;
                 if (earn) s_economyEarnCount++;
                 else s_economySpendCount++;
             }
         }
 
-        // Opens/closes a QA/test-action scope so the events the console or bridge fire do not drive the
-        // game-integration health counters. Always pair Begin with End (try/finally).
         internal static void BeginTestAction()
         {
             lock (s_lock) { s_testActionDepth++; }
@@ -274,9 +236,6 @@ namespace Sorolla.Palette
         static bool HasTestTag(IDictionary<string, object> parameters) =>
             parameters != null && parameters.ContainsKey(QaTestEventParam);
 
-        // Records the four resolved GA4/Firebase consent-mode signals. Called from the Palette consent
-        // layer on every resolution so the snapshot reports what the SDK actually resolved consent into,
-        // not the raw user taps. ad_user_data tracks ad_personalization (both require consent + ATT).
         internal static void RecordConsentSignals(bool adStorage, bool adPersonalization, bool adUserData, bool analyticsStorage)
         {
             lock (s_lock)
@@ -294,8 +253,6 @@ namespace Sorolla.Palette
             lock (s_lock)
             {
                 string name = string.IsNullOrEmpty(eventName) ? "unnamed" : eventName;
-                // Exclude QA/test events (scope or tag) and SDK-self events from the Activity health row,
-                // but still log + aggregate them so they remain visible in the console and the snapshot.
                 bool excluded = s_testActionDepth > 0 || s_selfEventNames.Contains(name) || HasTestTag(parameters);
                 if (!excluded)
                 {
@@ -314,10 +271,6 @@ namespace Sorolla.Palette
             }
         }
 
-        // Records a forwarded ad-revenue impression. Drives the Vitals "Ad revenue" row directly so
-        // it reflects real dispatch regardless of log verbosity (the old "TrackAdRevenue:" log-sniff
-        // only fired on Verbose/debug builds, so release builds always read "No revenue callback
-        // observed") and regardless of which revenue vendors are installed (DR-09).
         internal static void RecordAdRevenue(string network, double revenue, string currency, string adFormat, string revenuePrecision = null, string placement = null)
         {
             lock (s_lock)
@@ -340,7 +293,6 @@ namespace Sorolla.Palette
 
         static void RecordAdRevenue(MaxAdRevenueInfo info)
         {
-            // MAX reports fullscreen revenue off the main thread; the event log reads the Unity clock.
             if (!MainThread.IsCurrent) { MainThread.Post(() => RecordAdRevenue(info)); return; }
             RecordAdRevenue(info.Network, info.Revenue, info.Currency, info.AdFormat, info.RevenuePrecision, info.Placement);
         }

@@ -5,17 +5,8 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     A best-effort fingerprint of the inputs the validators read. The window compares it on a timer
-    ///     and re-validates when it moves, so an edit to a listed input refreshes the report without the
-    ///     studio pressing anything. It is not a staleness guarantee: an input not in the list below moves
-    ///     nothing, so a report can still describe state that changed somewhere unlisted.
-    ///     Cost is a build-target read, a mode read, and a stat per path - polled at most once a second.
-    /// </summary>
     static class ValidatorInputs
     {
-        /// <summary>Every file the Build Health checks read, project-relative. A check that starts reading a
-        /// new file adds it here; nothing else about freshness needs touching.</summary>
         static readonly string[] Inputs =
         {
             "ProjectSettings/ProjectSettings.asset",
@@ -44,10 +35,6 @@ namespace Sorolla.Palette.Editor
             "Library/BuildProfiles",
         };
 
-        /// <summary>
-        ///     Changes whenever anything a check reads changes. Missing files contribute a stable "absent"
-        ///     value, so a file APPEARING moves the fingerprint exactly like an edit does.
-        /// </summary>
         internal static int Fingerprint()
         {
             unchecked
@@ -57,7 +44,6 @@ namespace Sorolla.Palette.Editor
 
                 string projectRoot = Path.GetDirectoryName(Application.dataPath);
 
-                // The keystore is configured rather than fixed, so its path is resolved instead of listed.
                 string keystore = PlayerSettings.Android.keystoreName;
                 hash = hash * 397 + (keystore ?? string.Empty).GetHashCode();
                 if (!string.IsNullOrEmpty(keystore))
@@ -80,7 +66,6 @@ namespace Sorolla.Palette.Editor
             }
             catch (IOException)
             {
-                // A file being written right now is a change in itself; the next poll reads it.
                 return -1;
             }
         }

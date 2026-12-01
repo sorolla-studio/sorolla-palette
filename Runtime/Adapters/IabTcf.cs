@@ -3,21 +3,8 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     The IAB TCF v2 record a CMP (Google UMP) keeps on the device. iOS CMPs and the Editor store it
-    ///     in standard user defaults, which Unity maps to PlayerPrefs. Android stores it in the default
-    ///     SharedPreferences (per the IAB spec), reachable only via JNI - Unity PlayerPrefs is a different
-    ///     file there. Main thread only (PlayerPrefs throws elsewhere).
-    /// </summary>
     internal static class IabTcf
     {
-        /// <summary>
-        ///     Returns false when the record could not be read. That is NOT "no TC string": an absent
-        ///     string is positive evidence that nobody answered the CMP, an unreadable record is not.
-        ///     <paramref name="gdprApplies"/>: 1 applies, 0 does not apply, -1 unset (the IAB spec writes
-        ///     booleans as integers on mobile). Only the TC-string PRESENCE is exposed, never the string;
-        ///     purpose bits are the consent decision a QA gate checks, not PII.
-        /// </summary>
         internal static bool Read(out bool tcStringPresent, out int gdprApplies, out string purposeConsents)
         {
             tcStringPresent = false;
@@ -50,8 +37,6 @@ namespace Sorolla.Palette.Adapters
             }
         }
 
-        // A CMP that stores gdprApplies with a non-integer type makes the typed read throw. That only
-        // loses the applicability hint (-1 = unset), not the TC-string evidence read above it.
         static int ReadGdprApplies(Func<int> read)
         {
             try

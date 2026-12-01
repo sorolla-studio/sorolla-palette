@@ -3,13 +3,6 @@ using Sorolla.Palette;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     "Not observed" on the purchase-verification row is ambiguous when consent denial is the reason
-    ///     nothing was attempted: ConsentCoordinator disables Adjust from the same ad-storage decision it
-    ///     records, so the verification call never happens and the row read as if a test purchase were
-    ///     still owed. The wording is derived at render time from the two existing owners rather than
-    ///     recorded as new state, so nothing races the adapter-outcome writer.
-    /// </summary>
     public class PurchaseVerificationDetailTests
     {
         const string NotObserved = "Not observed";
@@ -30,7 +23,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Detail(PurchaseVerificationState.NotObserved));
         }
 
-        /// <summary>Consent granted: nothing explains the absence, so the row must not invent a reason.</summary>
         [Test]
         public void NotObserved_WithGrantedConsent_StaysNotObserved()
         {
@@ -38,7 +30,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Detail(PurchaseVerificationState.NotObserved, adStorageConsent: true));
         }
 
-        /// <summary>Unknown signals are not a denial - claiming one would be a guess.</summary>
         [Test]
         public void NotObserved_WithUnknownSignals_StaysNotObserved()
         {
@@ -46,7 +37,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Detail(PurchaseVerificationState.NotObserved, consentSignalsKnown: false));
         }
 
-        /// <summary>Prototype mode has no Adjust at all; consent is not why nothing was verified.</summary>
         [Test]
         public void NotObserved_WithAdjustNotApplicable_StaysNotObserved()
         {
@@ -54,7 +44,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Detail(PurchaseVerificationState.NotObserved, adjustApplicable: false));
         }
 
-        /// <summary>A real verdict is never overwritten by the consent wording.</summary>
         [Test]
         public void VerifiedState_IsUnaffectedByDeniedConsent()
         {

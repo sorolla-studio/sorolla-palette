@@ -35,8 +35,6 @@ namespace Sorolla.Palette
                 return;
             }
 
-            // Bounded: once the distinct-name cap is hit, stop adding new names. The recency ring still
-            // carries the newest events, so a runaway custom-event name space can't grow this unboundedly.
             if (s_eventAggregates.Count >= MaxEventAggregates) return;
             s_eventAggregates.Add(name, new SorollaEventAggregate { Count = 1, LastParams = payloadLines });
         }

@@ -7,14 +7,6 @@ namespace Sorolla.Palette
 {
     public static partial class Palette
     {
-        // Name/param sanitization rules and limits live in the shared
-        // EventNameSanitizer (Sorolla.Palette.Adapters) so the Palette validation
-        // gate and the adapter implementations cannot drift apart.
-
-        /// <summary>
-        ///     Validate and sanitize an event name and its parameters.
-        ///     Returns false if the event should be rejected entirely.
-        /// </summary>
         static bool ValidateEvent(ref string eventName, Dictionary<string, object> parameters)
         {
             string originalName = eventName;
@@ -25,8 +17,6 @@ namespace Sorolla.Palette
                 return false;
             }
 
-            // GA4-reserved exact names are dropped server-side by Firebase, so reject here for ALL
-            // vendors (DR-14). eventName is already lowercased by SanitizeEventName, matching the set.
             if (EventNameSanitizer.ReservedEventNames.Contains(eventName))
             {
                 PaletteLog.Error($"{Tag} Event rejected: '{eventName}' is a GA4-reserved name and would be dropped by Firebase/GA4. Use a different name.");
@@ -49,10 +39,6 @@ namespace Sorolla.Palette
             return true;
         }
 
-        /// <summary>
-        ///     Validate parameter names, types, and count.
-        ///     Returns false if the event should be rejected entirely.
-        /// </summary>
         static bool ValidateParams(Dictionary<string, object> parameters)
         {
             if (parameters.Count > EventNameSanitizer.MaxParamsPerEvent)
@@ -85,13 +71,6 @@ namespace Sorolla.Palette
         static bool IsSupportedParamType(object value) =>
             value is string or int or long or float or double or bool or Enum;
 
-        /// <summary>
-        ///     Value forwarded as the GameAnalytics design-event value for a custom event.
-        ///     Only the documented <c>value</c> key is read: GA design events carry a single numeric
-        ///     value, and picking "the first numeric param" made it depend on Dictionary iteration
-        ///     order, so the same event could send different values run to run (DR-15). To attach a
-        ///     GA design value, include a numeric <c>value</c> param; otherwise no value is sent (0).
-        /// </summary>
         static float ExtractDesignEventValue(Dictionary<string, object> parameters)
         {
             if (parameters == null) return 0f;

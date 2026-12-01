@@ -2,18 +2,10 @@ using System.Text;
 
 namespace Sorolla.Palette
 {
-    /// <summary>
-    ///     Serializes <see cref="SorollaQaState"/> into the QA bridge <c>/qa/snapshot</c> JSON.
-    ///     <see cref="WriteJson"/> is a pure function over the captured state (EditMode-testable);
-    ///     <see cref="Build"/> captures live state on the main thread and serializes it.
-    /// </summary>
     internal static class QaSnapshot
     {
-        /// <summary>Snapshot JSON schema version (review C4-08). An Editor consumer must reject an unknown
-        /// schema rather than parse it permissively. Bump when the shape changes incompatibly.</summary>
         internal const string SchemaVersion = "1";
 
-        /// <summary>Captures live SDK state (must run on the Unity main thread) and returns the snapshot JSON.</summary>
         internal static string Build()
         {
             SorollaQaState state = SorollaDiagnostics.CaptureQaState();
@@ -23,7 +15,6 @@ namespace Sorolla.Palette
             return sb.ToString();
         }
 
-        /// <summary>Pure serializer: writes <paramref name="state"/> as a JSON object into <paramref name="sb"/>.</summary>
         internal static void WriteJson(in SorollaQaState state, StringBuilder sb)
         {
             bool first = true;
@@ -35,8 +26,6 @@ namespace Sorolla.Palette
             QaJson.BoolMember(sb, ref first, "development_build", state.DevelopmentBuild);
             QaJson.BoolMember(sb, ref first, "armed", state.BridgeArmed);
             QaJson.BoolMember(sb, ref first, "ready", state.Ready);
-            // The SAME verdict the overlay's Report pane shows, so an agent reading the bridge and a human
-            // reading the phone never disagree. Stable machine token: failing | action_needed | not_proven | pass.
             QaJson.StringMember(sb, ref first, "verdict", state.Verdict ?? "unknown");
             QaJson.StringMember(sb, ref first, "device_wall_clock", state.DeviceWallClock);
 
@@ -79,8 +68,6 @@ namespace Sorolla.Palette
             sb.Append('}');
         }
 
-        // Build identity (review C4-03): lets an Editor consumer confirm the snapshot came from the game and
-        // build it expects. `mode` stays at the top level; this block adds the discriminating identity.
         static void WriteBuild(in SorollaQaState state, StringBuilder sb)
         {
             bool first = true;
@@ -202,8 +189,6 @@ namespace Sorolla.Palette
         {
             bool first = true;
             sb.Append('{');
-            // Until consent resolves the four signals are not yet known; report "unknown" rather
-            // than a misleading granted/denied so a relaunch-persistence gate reads honest state.
             string analytics = SignalValue(state.ConsentSignalsKnown, state.AnalyticsStorageConsent);
             string adStorage = SignalValue(state.ConsentSignalsKnown, state.AdStorageConsent);
             string adPers = SignalValue(state.ConsentSignalsKnown, state.AdPersonalizationConsent);

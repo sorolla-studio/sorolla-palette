@@ -88,10 +88,6 @@ namespace Sorolla.Palette
 #endif
 
 #if SOROLLA_FACEBOOK_ENABLED
-            // Readiness is gated on the managed Graph validation probe, not init alone. Init completing
-            // only flips FacebookInitialized; the probe is what confirms the app credentials actually work.
-            // Until the probe records Ready, Facebook stays Waiting, so a pending or never-returning probe
-            // (offline, or a VPN/ad-blocker/private-DNS blocking the Graph domain) cannot false-green the row.
             bool facebookValidated = snapshot.FacebookOutcome.Seen
                 && snapshot.FacebookOutcome.Status == AdapterDiagnosticStatus.Ready;
             SorollaDiagnosticSeverity facebookSeverity = snapshot.FacebookFailed ? SorollaDiagnosticSeverity.Fail :
@@ -103,8 +99,6 @@ namespace Sorolla.Palette
             string facebookRowDetail = AdapterRowDetail(snapshot.FacebookOutcome, facebookDetail);
             if (facebookRowSeverity == SorollaDiagnosticSeverity.Fail)
             {
-                // The runtime Graph probe writes concrete credential/platform failures into detail.
-                // Classify those before the generic ladder so the row gives the concrete fix.
                 var diagnosis = FacebookFailureDiagnosis(facebookRowDetail, snapshot.FacebookOutcome.Code);
                 AddDiagnosed(rows, "SDKs", "Facebook", facebookRowSeverity, facebookRowDetail, diagnosis);
             }
@@ -170,9 +164,6 @@ namespace Sorolla.Palette
 
             AddConsentRows(rows, snapshot, ads);
 
-            // App Tracking Transparency exists only on iOS. Off-iOS the bridge answers a constant
-            // "Authorized", so this row used to render on Android as a green fact about a prompt that can
-            // never appear there (2026-07-23 platform-scoping pass). Vitals reports the platform it runs on.
 #if UNITY_IOS
             (SorollaDiagnosticSeverity severity, bool denied) att = AttState();
             if (att.denied)
@@ -189,9 +180,6 @@ namespace Sorolla.Palette
 
             AddObserved(rows, "Activity", "Progression start/end", CountPairSeverity(snapshot.ProgressionStartCount, snapshot.ProgressionEndCount),
                 $"{snapshot.ProgressionStartCount} start / {snapshot.ProgressionEndCount} end observed");
-            // Economy is one integration family with two optional flows: a single observed flow already
-            // proves dispatch, and earn-without-spend is normal player behavior (hungrysnake 2026-07-14
-            // false-warn on a live green game). Zero activity stays Info; never Warning.
             AddObserved(rows, "Activity", "Economy earn/spend",
                 snapshot.EconomyEarnCount + snapshot.EconomySpendCount > 0
                     ? SorollaDiagnosticSeverity.Pass
@@ -289,7 +277,7 @@ namespace Sorolla.Palette
             if (consentSeverity == SorollaDiagnosticSeverity.Waiting)
                 AddDiagnosed(rows, "Consent", "UMP consent", consentSeverity, consentDetail,
                     ConsentWaitingDiagnosis());
-            else if (consentSeverity == SorollaDiagnosticSeverity.Info) // a recorded refusal
+            else if (consentSeverity == SorollaDiagnosticSeverity.Info)
                 AddDiagnosed(rows, "Consent", "UMP consent", consentSeverity, consentDetail,
                     ConsentDeniedDiagnosis());
             else
@@ -364,8 +352,6 @@ namespace Sorolla.Palette
                     PurchaseIssueDiagnosis(snapshot.PurchaseDuplicateCount));
         }
 
-        // Phase 5: structured WHY/SIGNAL/FIX variant. Only called at row-producing sites where the
-        // diagnosis text in SorollaDiagnostics.Diagnoses.cs applies - see that file for the strings.
         static void AddDiagnosed(List<SorollaDiagnosticRow> rows, string group, string name, SorollaDiagnosticSeverity severity,
             string detail, (string why, string signal, string fix) diagnosis, SorollaDiagnosticKind kind = SorollaDiagnosticKind.Required) =>
             rows.Add(new SorollaDiagnosticRow(group, name, severity, detail, kind, diagnosis.why, diagnosis.signal, diagnosis.fix));
@@ -379,10 +365,6 @@ namespace Sorolla.Palette
                 : (SorollaDiagnosticSeverity.Pass, "Present");
         }
 
-        // Prototype mode is a first-class RELEASE path (prototypes ship for FB UA tests; MAX/Adjust
-        // are Full-mode-only by design). The only mode failure detectable on-device is mode UNKNOWN
-        // (config missing) - a wrong-mode-for-this-game mismatch needs the game's intended mode,
-        // which lives in the publisher roster / QA-expectations asset, not in the build.
         static SorollaDiagnosticSeverity ModeSeverity(SorollaConfig config, Snapshot snapshot)
         {
             if (config == null && !snapshot.ModeKnown) return SorollaDiagnosticSeverity.Fail;
@@ -436,7 +418,6 @@ namespace Sorolla.Palette
             return config.adjustSandboxMode ? "Adjust Sandbox" : "Adjust Production";
         }
 
-        // Ads load in every consent state; the label says how MAX serves them.
         static string ConsentHeaderLabel()
         {
             switch (Palette.ConsentStatus)
@@ -469,8 +450,6 @@ namespace Sorolla.Palette
             if (snapshot.AdjustMissingToken) return SorollaDiagnosticSeverity.Fail;
             if (AdapterOutcomeNeedsAttention(snapshot.AdjustOutcome)) return AdapterOutcomeSeverity(snapshot.AdjustOutcome);
             if (AdapterOutcomeIsReady(snapshot.AdjustOutcome)) return SorollaDiagnosticSeverity.Pass;
-            // Adjust v5 has no init callback; treat the post-init state as "verifying" until a
-            // real Adjust getter callback proves the native SDK is reachable (DR-49).
             if (snapshot.AdjustInitialized) return SorollaDiagnosticSeverity.Waiting;
             return SorollaDiagnosticSeverity.Waiting;
         }
@@ -488,7 +467,6 @@ namespace Sorolla.Palette
 
         static string RemoteConfigRowDetail(RemoteConfigStatus status, Snapshot snapshot)
         {
-            // Status is authoritative; the scraped fetch line is appended as secondary "last fetch" detail.
             string fetch = snapshot.RemoteConfigFetchSeen ? $" ({snapshot.RemoteConfigDetail})" : "";
             return status switch
             {
@@ -509,12 +487,6 @@ namespace Sorolla.Palette
         }
 
 #if UNITY_IOS
-        /// <summary>
-        ///     The ATT row's severity, plus whether the status is a tracking DENIAL (denied or restricted).
-        ///     A user's privacy choice is never a studio issue, so a denial is Info, not a warning - but it is
-        ///     the one status a tester needs explained, so it still carries the WHY/SIGNAL/FIX depth.
-        ///     iOS-only, like the row it feeds and the prompt it describes.
-        /// </summary>
         static (SorollaDiagnosticSeverity severity, bool denied) AttState() =>
             Palette.AttStatus switch
             {
@@ -542,8 +514,6 @@ namespace Sorolla.Palette
             if (!snapshot.AdIdRequested) return SorollaDiagnosticSeverity.Waiting;
             if (!snapshot.AdIdReceived && Time.realtimeSinceStartup - snapshot.AdIdRequestTime < 4f)
                 return SorollaDiagnosticSeverity.Waiting;
-            // A zeroed advertising id is a USER opt-out artifact on both platforms, not a defect the studio
-            // can act on - Info, never Fail (it also used to flap red/amber across the 4s fetch window).
             if (snapshot.AdIdZeroed) return SorollaDiagnosticSeverity.Info;
             return snapshot.AdIdPresent ? SorollaDiagnosticSeverity.Pass : SorollaDiagnosticSeverity.Warning;
         }
@@ -608,16 +578,6 @@ namespace Sorolla.Palette
             return SorollaDiagnosticSeverity.Info;
         }
 
-        /// <summary>
-        ///     What Adjust actually answered for a tracked purchase. Four states, because "a callback arrived"
-        ///     and "verification succeeded" are different facts and only the first one is cheap to observe:
-        ///     treating any answer as proof let a genuine failure (missing purchase details, unknown status)
-        ///     complete the purchase-verification requirement.
-        ///     The environment mismatch is deliberately NOT a failure: a sandbox StoreKit purchase verified
-        ///     against Adjust's production environment returns it deterministically, and it proves the call
-        ///     round-tripped, which is exactly what the requirement asks. The row says so rather than
-        ///     claiming a verified purchase.
-        /// </summary>
         static SorollaDiagnosticSeverity PurchaseVerificationSeverity(Snapshot snapshot) =>
             snapshot.PurchaseVerificationState switch
             {
@@ -626,13 +586,6 @@ namespace Sorolla.Palette
                 _ => SorollaDiagnosticSeverity.Pass,
             };
 
-        /// <summary>The row detail, with the environment mismatch spelled out - the raw vendor code alone
-        /// reads like a failure to anyone who has not memorised it.
-        /// "Not observed" is ambiguous when consent denial is the reason nothing was attempted: the
-        /// verification call never happens because ConsentCoordinator disables Adjust from the same
-        /// ad-storage decision it records here. Derived at render time from the two existing owners
-        /// (the capability and the recorded consent signals) rather than recorded as new state, so
-        /// nothing races the adapter-outcome writer.</summary>
         internal static string PurchaseVerificationDetail(
             PurchaseVerificationState state, string recordedDetail,
             bool adjustApplicable, bool consentSignalsKnown, bool adStorageConsent) =>
@@ -647,24 +600,6 @@ namespace Sorolla.Palette
                 _ => recordedDetail,
             };
 
-        // Firebase's own "not available" message is the single most common Fail this menu ever
-        // shows (every editor playmode session, no native lib) and is a completely different fact
-        // from the same wording on a real device build (missing config file) - see
-        // FirebaseUnavailableInEditorDiagnosis / FirebaseUnavailableOnDeviceDiagnosis.
-        //
-        // Bug found in my own verification pass (phase-5 checkpoint 2, live device-vs-editor state
-        // check): the row's stored Detail text is the SHORT form ("Firebase native library not
-        // available"), not the fuller log-line wording ("...not available in Editor. This does not
-        // affect..."), so a detail.Contains("in Editor") string match never matched and every Fail
-        // silently fell into the DEVICE-build diagnosis - shown live in the Unity EDITOR, an honesty
-        // violation (guessing a config-file cause that doesn't apply). Fixed to key on
-        // Application.isEditor directly instead of re-deriving it from message text.
-        /// <summary>
-        ///     The SDK-warnings row. A warning the SDK can DIAGNOSE gets the real WHY/SIGNAL/FIX at this
-        ///     producer (the "no unknown fix" rule) - starting with the one pattern seen live: a game reading a
-        ///     remote-config key that exists in neither the console nor the registered in-app defaults. An
-        ///     undiagnosed warning keeps the generic shape and routes to Sorolla.
-        /// </summary>
         static void AddSdkWarningsRow(List<SorollaDiagnosticRow> rows, Snapshot snapshot)
         {
             if (snapshot.PaletteWarningCount == 0)
@@ -684,8 +619,6 @@ namespace Sorolla.Palette
 
         const string MissingRemoteConfigKeyMarker = "not found in remote config, GameAnalytics, or registered defaults";
 
-        /// <summary>The key name out of the SDK's own missing-remote-config-key warning, or null when the
-        /// warning is something else. Matches the exact text Palette.RemoteConfig's WarnOnce emits.</summary>
         static string MissingRemoteConfigKey(string warning)
         {
             if (string.IsNullOrEmpty(warning) || !warning.Contains(MissingRemoteConfigKeyMarker)) return null;
@@ -707,9 +640,6 @@ namespace Sorolla.Palette
             }
             else if (severity == SorollaDiagnosticSeverity.Fail && detail != null && detail.Contains("init failed"))
             {
-                // Firebase Analytics' own distinct failure wording ("Firebase init failed - dropping
-                // analytics event") - Core failed and Analytics inherited it by dropping events,
-                // rather than reporting "not available" itself. Same editor-vs-device split applies.
                 var diagnosis = Application.isEditor
                     ? FirebaseUnavailableInEditorDiagnosis(vendorLabel)
                     : FirebaseUnavailableOnDeviceDiagnosis(vendorLabel);
@@ -806,8 +736,6 @@ namespace Sorolla.Palette
                 return FacebookClientTokenMismatchDiagnosis(detail);
             if (detail != null && detail.Contains("App ID") && detail.Contains("is invalid"))
                 return FacebookInvalidAppIdDiagnosis(detail);
-            // The adapter already types this outcome; re-deriving it from the detail wording made the
-            // message text a third source of truth for a fact the snapshot carries directly.
             if (code == "platform_missing")
                 return FacebookPlatformNotRegisteredDiagnosis(detail);
             if (IsTlsCertificateFailure(detail))

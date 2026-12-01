@@ -31,12 +31,6 @@ namespace Sorolla.Palette
             return sb.ToString();
         }
 
-        /// <summary>
-        ///     Plain-text report of the full QA bridge snapshot (<see cref="SorollaQaState"/>, the same
-        ///     data <c>/qa/snapshot</c> serves), for the console's "Copy SDK state" action. Studios paste
-        ///     this to Sorolla when they can't self-fix a red row. Must run on the Unity main thread
-        ///     (delegates to <see cref="CaptureQaState"/>).
-        /// </summary>
         internal static string BuildQaStateSummary()
         {
             SorollaQaState state = CaptureQaState();

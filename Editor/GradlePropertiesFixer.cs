@@ -7,17 +7,11 @@ using UnityEditor.Android;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Post-export Gradle project fixes:
-    ///     1. Patch auto-generated manifests (delegated to AndroidManifestSanitizer)
-    ///     2. Re-enable DexingArtifactTransform (pre-Unity 6)
-    /// </summary>
     public class GradlePropertiesFixer : IPostGenerateGradleAndroidProject
     {
         private const string Tag = "[Palette GradleFixer]";
         private const string DexingProperty = "android.enableDexingArtifactTransform";
 
-        // Run after AppLovin (int.MaxValue - 10)
         public int callbackOrder => int.MaxValue;
 
         public void OnPostGenerateGradleAndroidProject(string path)
@@ -34,7 +28,6 @@ namespace Sorolla.Palette.Editor
 
         private static void FixDexingArtifactTransform(string path)
         {
-            // path points to unityLibrary — gradle.properties is one level up
             var gradlePropertiesPath = Path.GetFullPath(Path.Combine(path, "..", "gradle.properties"));
 
             if (!File.Exists(gradlePropertiesPath))
@@ -54,10 +47,6 @@ namespace Sorolla.Palette.Editor
             Debug.Log($"{Tag} Enabled DexingArtifactTransform (overriding AppLovin legacy dexing)");
         }
 
-        // Unity 2022 bundles JDK 11, which cannot dex Java 17 bytecode (Firebase/MAX/Kotlin). Point
-        // Gradle at a local JDK 17+ by writing org.gradle.java.home into the GENERATED gradle.properties
-        // at build time - never into the committed gradleTemplate.properties, which would bake a
-        // machine-local absolute path into version control and break every other machine (B-16).
         private static void EnsureGradleJavaHome(string path)
         {
             var gradlePropertiesPath = Path.GetFullPath(Path.Combine(path, "..", "gradle.properties"));
@@ -69,11 +58,11 @@ namespace Sorolla.Palette.Editor
             }
 
             if (File.ReadAllText(gradlePropertiesPath).Contains("org.gradle.java.home"))
-                return; // already pointed at a JDK (user override or a prior step)
+                return;
 
             var jdkPath = GradleJdkDetector.FindJdk17OrNewer();
             if (jdkPath == null)
-                return; // detector already warned; Gradle fails loudly on the bundled JDK 11
+                return;
 
             File.AppendAllText(gradlePropertiesPath, $"\norg.gradle.java.home={jdkPath}\n");
             Debug.Log($"{Tag} Set org.gradle.java.home={jdkPath} in generated gradle.properties (Unity 2022 needs JDK 17+)");

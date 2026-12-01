@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     SDK installation via manifest modification.
-    ///     Uses manifest.json for reliable, order-independent installation.
-    /// </summary>
     public static class SdkInstaller
     {
         const string OpenUpmRegistryName = "package.openupm.com";
@@ -30,7 +26,6 @@ namespace Sorolla.Palette.Editor
                     new[] { sdk.Scope });
             }
 
-            // MAX owns com.applovin exclusively; leaving it in OpenUPM creates a duplicate scope.
             bool changed = ManifestManager.RemoveScopeFromRegistryInternal(
                 scopedRegistries, OpenUpmRegistryUrl, sdk.Scope);
             changed |= ManifestManager.AddOrUpdateRegistryInternal(
@@ -63,16 +58,6 @@ namespace Sorolla.Palette.Editor
                 EnsureRequiredRegistryEntries(scopedRegistries, isPrototype));
         }
 
-        /// <summary>
-        ///     Restores the scoped registry of every INSTALLED package that has one, and returns the SDKs
-        ///     whose entry it had to put back.
-        ///
-        ///     Installed, not required: an optional capability that is present (MAX kept across a mode
-        ///     switch) resolves from the wrong registry - or not at all -
-        ///     without its scope, and the readiness check reports a missing registry for ANY installed
-        ///     package. Covering only the required set left those rows with a hand-edit of manifest.json as
-        ///     their only way out, on a repair Palette can make deterministically.
-        /// </summary>
         internal static List<SdkInfo> EnsureInstalledRegistries()
         {
             var restored = new List<SdkInfo>();
@@ -109,9 +94,6 @@ namespace Sorolla.Palette.Editor
             });
         }
 
-        /// <summary>
-        ///     Install an SDK by adding it to manifest.json
-        /// </summary>
         public static void Install(SdkId id)
         {
             if (!SdkRegistry.All.TryGetValue(id, out SdkInfo info))
@@ -124,7 +106,6 @@ namespace Sorolla.Palette.Editor
 
             EnsureRegistry(info);
 
-            // Add dependency to manifest
             ManifestManager.AddDependencies(new Dictionary<string, string>
             {
                 { info.PackageId, info.DependencyValue },
@@ -133,9 +114,6 @@ namespace Sorolla.Palette.Editor
             Debug.Log($"[Palette] {info.Name} added to manifest. Package Manager will resolve.");
         }
 
-        /// <summary>
-        ///     Uninstall an SDK by removing it from manifest.json
-        /// </summary>
         public static void Uninstall(SdkId id)
         {
             if (!SdkRegistry.All.TryGetValue(id, out SdkInfo info))
@@ -149,16 +127,6 @@ namespace Sorolla.Palette.Editor
             Debug.Log($"[Palette] {info.Name} removed from manifest.");
         }
 
-        /// <summary>
-        ///     Install all SDKs required for a mode (that aren't already installed), returning the ones it
-        ///     ACTUALLY added to the manifest.
-        ///
-        ///     The candidate set is deliberately every required SDK, because assembly detection is
-        ///     unreliable during mode switches - the manifest decides what is really missing. So the
-        ///     candidates are not the additions: a package present but not yet RESOLVED is offered here on
-        ///     every pass, and reporting those as repairs would claim a manifest edit that never happened,
-        ///     on every refresh, forever.
-        /// </summary>
         public static List<SdkInfo> InstallRequiredSdks(bool isPrototype)
         {
             Debug.Log($"[Palette] Installing required SDKs for {(isPrototype ? "Prototype" : "Full")} mode...");
@@ -179,7 +147,6 @@ namespace Sorolla.Palette.Editor
             var added = new List<SdkInfo>();
             if (dependencies.Count > 0)
             {
-                // Clear Firebase cache if any Firebase packages are being installed
                 foreach (string packageId in dependencies.Keys)
                 {
                     if (packageId.StartsWith("com.google.firebase"))
@@ -204,15 +171,10 @@ namespace Sorolla.Palette.Editor
         }
 
 
-        /// <summary>
-        ///     Uninstall SDKs not needed for a mode
-        /// </summary>
         public static void UninstallUnnecessarySdks(bool isPrototype)
         {
             var toRemove = new List<string>();
 
-            // Don't check assembly detection - always remove from manifest.
-            // ManifestManager.RemoveDependencies handles non-existent packages gracefully.
             foreach (SdkInfo sdk in SdkRegistry.GetToUninstall(isPrototype))
             {
                 Debug.Log($"[Palette] Will uninstall: {sdk.Name}");
@@ -226,11 +188,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Clear stale Firebase package cache to prevent "Directory not empty" errors.
-        ///     Unity Package Manager has issues when multiple packages reference the same git repo
-        ///     with different path parameters - stale .tmp directories can block new installations.
-        /// </summary>
         internal static void ClearFirebasePackageCache()
         {
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
@@ -241,14 +198,12 @@ namespace Sorolla.Palette.Editor
 
             try
             {
-                // Clear stale .tmp directories (failed checkouts)
                 foreach (string tmpDir in Directory.GetDirectories(cacheRoot, ".tmp*"))
                 {
                     Debug.Log($"[Palette] Clearing stale temp directory: {Path.GetFileName(tmpDir)}");
                     Directory.Delete(tmpDir, true);
                 }
 
-                // Clear existing Firebase cache entries (forces fresh clone)
                 foreach (string dir in Directory.GetDirectories(cacheRoot, "com.google.firebase*"))
                 {
                     Debug.Log($"[Palette] Clearing Firebase cache: {Path.GetFileName(dir)}");
@@ -258,7 +213,6 @@ namespace Sorolla.Palette.Editor
             catch (Exception e)
             {
                 Debug.LogWarning($"[Palette] Could not clear package cache: {e.Message}");
-                // Non-fatal - installation may still succeed
             }
         }
     }

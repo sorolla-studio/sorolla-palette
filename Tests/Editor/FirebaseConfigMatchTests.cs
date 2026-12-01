@@ -5,19 +5,6 @@ using Sorolla.Palette.Editor;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     Fixture tests for the pure Firebase config parser + active-app match (Cycle 9). These exercise
-    ///     <see cref="FirebaseConfigMatch"/> on raw strings only - no AssetDatabase / PlayerSettings - which is
-    ///     the whole point of keeping the parse Unity-free.
-    ///
-    ///     Coverage boundary, stated honestly: what is pinned here is which raw file reads as Match,
-    ///     Mismatch, or Unparseable - the wrong-game config incident is detected at exactly this layer. That a
-    ///     Firebase config Error then reaches the report as a failure (and that it is discarded where the row does
-    ///     not apply) is pinned in VendorFalseGreenTests. The one-line mapping inside the editor check
-    ///     (Mismatch or absent → Error, several/unreadable/unparseable → Unverifiable) needs PlayerSettings
-    ///     and the project's own config files, so it has no unit
-    ///     fixture and is exercised by the window walk instead.
-    /// </summary>
     [TestFixture]
     public class FirebaseConfigMatchTests
     {
@@ -39,8 +26,6 @@ namespace Sorolla.Palette.Editor.Tests
             $"<key>BUNDLE_ID</key><string>{bundleId}</string>\n" +
             "</dict></plist>";
 
-        // ── Android ───────────────────────────────────────────────────────
-
         [Test]
         public void Android_Match_SingleClient()
         {
@@ -54,7 +39,7 @@ namespace Sorolla.Palette.Editor.Tests
         {
             var result = FirebaseConfigMatch.MatchAndroid(AndroidJson("com.other.game"), AppId, out var found);
             Assert.AreEqual(FirebaseConfigMatchResult.Mismatch, result);
-            CollectionAssert.Contains(found.ToList(), "com.other.game"); // the check surfaces this as "config package name(s)"
+            CollectionAssert.Contains(found.ToList(), "com.other.game");
         }
 
         [Test]
@@ -82,8 +67,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void Android_NoClientArray_IsUnparseable()
         {
-            // Parses as JSON but is not a recognizable google-services.json - do not read as "no match", read as
-            // "cannot verify" so a truncated/wrong file is INCOMPLETE, not a silent Mismatch/pass.
             Assert.AreEqual(FirebaseConfigMatchResult.Unparseable,
                 FirebaseConfigMatch.MatchAndroid("{\"project_info\":{\"project_id\":\"x\"}}", AppId, out _));
         }
@@ -107,8 +90,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void Android_SameIdDifferentProject_IsMatch_DocumentedResidual()
         {
-            // The residual: package_name matches but project_info.project_id differs. We CANNOT prove
-            // Firebase project identity, so this correctly reads Match. The limitation is documented, not fixed.
             string differentProject =
                 $"{{\"project_info\":{{\"project_id\":\"a-DIFFERENT-project\"}},\"client\":" +
                 $"[{{\"client_info\":{{\"android_client_info\":{{\"package_name\":\"{AppId}\"}}}}}}]}}";
@@ -119,12 +100,9 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void Android_FedAPlist_IsUnparseable()
         {
-            // "wrong active target": feeding the iOS plist to the Android matcher must not silently pass.
             Assert.AreEqual(FirebaseConfigMatchResult.Unparseable,
                 FirebaseConfigMatch.MatchAndroid(Plist(AppId), AppId, out _));
         }
-
-        // ── iOS ─────────────────────────────────────────────────────────
 
         [Test]
         public void Ios_Match()

@@ -48,19 +48,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsTrue(complete.Applicable);
         }
 
-        // ── Per-check isolation: one thrown check may not take the pass down with it ──
-
-        /// <summary>
-        ///     One shared try/catch used to wrap the whole validation pass, so the first check that threw
-        ///     ended it: every later check silently never ran, and the exception was attributed to whichever
-        ///     row the catch happened to name. A studio saw one unrelated red row and a report missing most
-        ///     of its evidence.
-        ///
-        ///     Three properties in one fixture, because the defect was all three at once: the throwing check
-        ///     names ITSELF (with its sub-check part, so two thrown findings on a shared row stay
-        ///     distinguishable), what it already PROVED before throwing survives, and the checks after it
-        ///     still run.
-        /// </summary>
         [Test]
         public void AThrownCheck_NamesItself_KeepsWhatItProved_AndDoesNotStopLaterChecks()
         {
@@ -153,12 +140,6 @@ task clean(type: Delete) {
             Assert.AreEqual(input, result);
         }
 
-        /// <summary>
-        ///     The machine-local JDK path is deleted from the committed template rather than reported (B-16
-        ///     shipped it into version control once). Everything else in the file, including a commented-out
-        ///     line the studio wrote, survives untouched - a properties file is line-oriented, so this is one
-        ///     exact owned line, not arbitrary Gradle being parsed.
-        /// </summary>
         [Test]
         public void RemoveGradleJavaHomeLines_DeletesOnlyTheLiveLine()
         {
@@ -280,8 +261,6 @@ task clean(type: Delete) {
                 ["scopes"] = scopes,
             };
 
-        // ── GameAnalytics whitelist: what the SDK may rewrite for a studio ──
-
         [TestCase("Coins", "coins")]
         [TestCase("COINS", "coins")]
         [TestCase("Level Reward", "level_reward")]
@@ -295,8 +274,8 @@ task clean(type: Delete) {
             Assert.AreEqual(sent, match);
         }
 
-        [TestCase("coins")]         // already exactly what Palette sends
-        [TestCase("premium_gold")]  // some other integration's currency: not ours to touch
+        [TestCase("coins")]
+        [TestCase("premium_gold")]
         [TestCase("")]
         [TestCase(null)]
         public void WhitelistEntry_ThatIsCorrectOrForeign_IsLeftAlone(string entry)
@@ -310,8 +289,6 @@ task clean(type: Delete) {
         [Test]
         public void PaletteEconomyVocabulary_IsTheLowerSnakeCaseFormGameAnalyticsMatchesOn()
         {
-            // The whole check rests on knowing exactly what goes in GameAnalytics' currency and item-type
-            // slots. If the emitted form ever changes, this fails here rather than silently in a dashboard.
             CollectionAssert.Contains(EconomyVocabulary.Currencies(), "coins");
             CollectionAssert.Contains(EconomyVocabulary.ItemTypes(), "level_reward");
             CollectionAssert.Contains(EconomyVocabulary.ItemTypes(), "shop_purchase");

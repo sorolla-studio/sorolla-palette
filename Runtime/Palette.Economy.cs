@@ -57,12 +57,6 @@ namespace Sorolla.Palette
         Other,
     }
 
-    /// <summary>
-    ///     The exact strings Palette emits to GameAnalytics for economy events: the currency slot and the
-    ///     item-type slot. GameAnalytics silently drops any resource event whose currency or item type is
-    ///     absent from its own whitelists, so the editor check that compares a project's whitelists against
-    ///     what will actually be sent reads this list rather than re-deriving the naming convention.
-    /// </summary>
     internal static class EconomyVocabulary
     {
         internal static string[] Currencies() => Names(typeof(CurrencyId));
@@ -148,11 +142,6 @@ namespace Sorolla.Palette
                     PaletteLog.Warning($"{Tag} Economy.{verb} used '{category}' category (itemId='{itemId}'). Consider adding a curated Economy{(flowSource ? "Source" : "Sink")} enum value in a patch release.");
 
                 string currencyName = EnumToSnake(currency);
-                // Sanitize once. sanitizedItemId is null when the caller didn't provide one OR
-                // when Sanitize stripped the input to empty (e.g. itemId="___"). Preserved nullable
-                // for Firebase so it emits the granular slot only when the game actually supplied
-                // usable content. effectiveItemId synthesizes from the category for GameAnalytics,
-                // whose native call rejects empty strings.
                 string sanitizedItemId = string.IsNullOrWhiteSpace(itemId) ? null : Sanitize(itemId);
                 if (string.IsNullOrEmpty(sanitizedItemId)) sanitizedItemId = null;
                 string effectiveItemId = sanitizedItemId ?? category;

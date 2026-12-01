@@ -1,11 +1,5 @@
 namespace Sorolla.Palette
 {
-    // Phase 5 (message content pass, spec sections 3/8/10): structured WHY/SIGNAL/FIX text for every
-    // row class where the SDK genuinely knows the diagnosis at the row-producing site. Populated INTO
-    // the row via the Add(...) overload that accepts why/signal/fix (SorollaDiagnostics.Rows.cs) -
-    // this file only builds the strings, it does not decide severity (that stays where it already
-    // lives). Every string here is written against spec section 8: plain sentence first, vendor term
-    // in parentheses when it's the searchable term, no overclaiming verbs, ids/counts literal.
     internal static partial class SorollaDiagnostics
     {
         internal static (string why, string signal, string fix) DefaultDiagnosis(
@@ -37,10 +31,6 @@ namespace Sorolla.Palette
                 "Follow the row detail, refresh Vitals after the state changes, and copy the report to Sorolla if it persists.");
         }
 
-        // ---- Config ----
-
-        // The "Palette mode" row's own Fail case (config missing so mode cannot be determined at all).
-        // Current initialization explicitly completes in degraded no-ads mode instead of wedging.
         internal static (string why, string signal, string fix) PaletteModeUnknownDiagnosis() => (
             "No SorollaConfig asset was found in Resources, so Palette cannot determine which mode (Prototype or Full) it is running in.",
             "Palette completes initialization in degraded mode, but ads and mode-dependent vendor configuration cannot initialize correctly.",
@@ -51,10 +41,6 @@ namespace Sorolla.Palette
             "Palette reports an unknown mode and continues in degraded mode; analytics, consent, and IAP can continue, but ads and mode-dependent vendor configuration cannot initialize correctly.",
             "In Unity: open Tools > Sorolla Palette SDK and create the configuration asset at exactly Assets/Resources/SorollaConfig.asset. The path and filename are read via Resources.Load by string, so a rename or wrong folder is invisible until this check catches it.");
 
-        // Adjust app token is a required Full-mode fact the pre-build report grades red - this row is
-        // the runtime mirror of that same fact, for a dev-build session where no report was read.
-        // Builds are never withheld over it (2026-08-05): the red row is a launch blocker, not a build
-        // blocker.
         internal static (string why, string signal, string fix) AdjustTokenMissingDiagnosis() => (
             "SorollaConfig.adjustAppToken is empty (or too short to be real) while the SDK is in Full mode.",
             "Every Adjust call is a no-op; attribution and the Adjust ADID/Attribution rows never resolve. The pre-build report grades this red - do not launch campaigns until it is set.",
@@ -80,14 +66,10 @@ namespace Sorolla.Palette
             "Purchases can complete, but Adjust receives no purchase event for attribution and revenue reporting.",
             "Copy the purchase event token from Adjust into SorollaConfig.adjustPurchaseEventToken, then rebuild.");
 
-        // ---- SDK package missing (Full mode) ----
-
         internal static (string why, string signal, string fix) PackageMissingDiagnosis(string vendorLabel, string packageId) => (
             $"SorollaConfig is in Full mode, but the {vendorLabel} package ({packageId}) is not in Packages/manifest.json.",
             $"{vendorLabel} calls silently no-op; this row is the only place that shows it - no compile error, no runtime exception.",
             $"Add {packageId} to Packages/manifest.json (git dependency, pinned tag) and let Unity resolve it. See the Full-mode install checklist for the exact manifest lines.");
-
-        // ---- Facebook (fb-failure-triage.md ladder rung 1) ----
 
         internal static (string why, string signal, string fix) FacebookDeletedAppDiagnosis(string detail) => (
             detail,
@@ -112,11 +94,6 @@ namespace Sorolla.Palette
             return (why, signal, fix);
         }
 
-        // Generic FB probe failure where the platform IS registered (or platform status is unknown,
-        // e.g. offline) - the ladder's later rungs (device clock/TLS, network path, credentials) are
-        // real causes the SDK cannot distinguish from inside the app. Named honestly as the boundary,
-        // per the fb-failure-triage.md ladder and the WHY/SIGNAL/FIX honesty rule (spec 3): a fact the
-        // SDK cannot verify never gets an invented single cause.
         internal static (string why, string signal, string fix) FacebookGenericFailureDiagnosis(string vendorDetail)
         {
             string why = $"Facebook's validation probe failed ({vendorDetail}). The app's platform registration was checked and did not explain it, so the cause is one the SDK cannot see from inside the app: device clock/certificate, network path (VPN/private DNS blocking Facebook domains), or app credentials.";
@@ -138,8 +115,6 @@ namespace Sorolla.Palette
             $"GameAnalytics has no {platformName} key pair.",
             $"100% of {platformName} GameAnalytics events are dropped silently.",
             $"Add the {platformName} keys in Assets/Resources/GameAnalytics/Settings.asset from the GameAnalytics dashboard.");
-
-        // ---- Consent ----
 
         internal static (string why, string signal, string fix) ConsentDeniedDiagnosis() => (
             "The player refused consent in the Google UMP form.",
@@ -175,29 +150,16 @@ namespace Sorolla.Palette
             "IDFA reads as zeroed/unavailable; ad personalization and Adjust's device-level attribution both degrade to a non-tracking mode - this is Apple's intended behavior for a denial, not an SDK fault.",
             "Nothing to fix in the SDK. To re-test the allowed path, the ATT decision must be reset at the OS level (Settings -> the app -> Tracking) or with a fresh install; the SDK has no re-prompt API.");
 
-        // ---- Remote Config ----
-
         internal static (string why, string signal, string fix) MissingRemoteConfigKeyDiagnosis(string key) => (
             $"The game reads the remote config key '{key}', but it exists in neither the remote config console nor the in-app defaults the game registered.",
             $"Every read of '{key}' falls back to the value written at the call site, so changing it in the console has no effect and the value can never be tuned remotely.",
             $"Register an in-app default for '{key}' (Palette.SetRemoteConfigDefaults) or add the parameter in the remote config console - or delete the read if the key is no longer used.");
 
-        // ---- Ads ----
-
-        // ---- Firebase (native library unavailable) ----
-
-        // The single most common Fail this menu will ever show: FirebaseCoreManagerImpl reports
-        // "Firebase native library not available in Editor..." on literally every editor playmode
-        // session (no native Firebase binary in the Editor), which is a completely different fact
-        // from the same class of message on a real device build (missing config file / bad project
-        // setup). Distinguishing them here means editor testers stop reading this as a real failure.
         internal static (string why, string signal, string fix) FirebaseUnavailableInEditorDiagnosis(string vendorLabel) => (
             $"The Unity Editor has no native Firebase library, so {vendorLabel} cannot initialize here - this is expected in every editor playmode session, not a configuration problem.",
             $"{vendorLabel} calls no-op silently for the rest of this editor session; the row stays Fail the whole time you play in-editor.",
             "Nothing to fix for editor testing. This must be re-checked on an actual Android/iOS device build - if it still fails there, it's a real config gap (see the device-build diagnosis for the same row).");
 
-        // Names only the config file for the platform this build IS (2026-07-23 platform-scoping pass):
-        // pointing an iOS tester at google-services.json sends them to check a file their build never reads.
         const string FirebaseConfigPath =
 #if UNITY_ANDROID
             "Assets/google-services.json";

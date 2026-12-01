@@ -5,9 +5,6 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Firebase Crashlytics adapter implementation. Registered at runtime.
-    /// </summary>
     [Preserve]
     internal class FirebaseCrashlyticsAdapterImpl : IFirebaseCrashlyticsAdapter
     {
@@ -38,9 +35,6 @@ namespace Sorolla.Palette.Adapters
             {
                 if (available)
                 {
-                    // Route uncaught C# exceptions to Crashlytics as FATAL (v10.4.0+ recommended,
-                    // per https://firebase.google.com/docs/crashlytics/unity/customize-crash-reports).
-                    // Without this, uncaught exceptions are not auto-reported — only native crashes are.
                     Crashlytics.ReportUncaughtExceptionsAsFatal = true;
 
                     _ready = true;
@@ -59,7 +53,6 @@ namespace Sorolla.Palette.Adapters
                     AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseCrashlytics, AdapterDiagnosticStatus.Failed,
                         "firebase_unavailable", "Firebase not available");
                     _initFailed = true;
-                    // Drop anything that queued between Initialize() and the failure callback.
                     _pendingActions.Clear();
                 }
             });
@@ -67,7 +60,6 @@ namespace Sorolla.Palette.Adapters
 
         private void FlushPendingActions()
         {
-            // Catch-continue per action so one throw can't strand the rest of the queue (DR-38).
             _pendingActions.Flush(e =>
             {
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseCrashlytics,
@@ -99,8 +91,6 @@ namespace Sorolla.Palette.Adapters
 
         private void OnLogMessageReceived(string condition, string stackTrace, LogType type)
         {
-            // LogType.Exception is handled natively via ReportUncaughtExceptionsAsFatal — don't
-            // double-report here. Only capture Error / Assert as breadcrumbs for context.
             if (type != LogType.Error && type != LogType.Assert)
                 return;
 

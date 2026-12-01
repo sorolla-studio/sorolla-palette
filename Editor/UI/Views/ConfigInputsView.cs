@@ -7,14 +7,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>
-    ///     Every editable SorollaConfig field in the window, built per vendor group so a vendor's status,
-    ///     its check rows, and its config all live under one foldout instead of a separate "SDK Keys"
-    ///     section that had to be kept in sync by hand.
-    ///     All controls are BOUND (bindingPath / ValidatedField.CreateBound), never hand-written value
-    ///     callbacks: a bound control routes its edit through the SerializedObject, which is what the window
-    ///     watches to re-run validation, so a field and the check that grades it can never disagree.
-    /// </summary>
     sealed class ConfigInputsView
     {
         static readonly Regex MaxAdUnitFormat = new Regex("^[0-9a-f]{16}$");
@@ -29,21 +21,12 @@ namespace Sorolla.Palette.Editor.UI
 
         internal SerializedObject SerializedConfig { get; }
 
-        /// <summary>The Adjust app-token control, so a check row telling the studio to "enter it below"
-        /// can scroll to and focus the actual field. Null while Adjust inputs are not rendered.</summary>
         internal VisualElement AdjustAppTokenField { get; private set; }
 
-        /// <summary>Inputs for one group, or an empty list for the groups with nothing to configure
-        /// (GameAnalytics / Facebook / Firebase keep their settings in their own vendor assets, and
-        /// duplicating them here would be a second source of truth).</summary>
         internal List<VisualElement> BuildFor(ReadinessGroup group)
         {
             var inputs = new List<VisualElement>();
 
-            // SorollaSettings.GetOrCreateRuntimeConfig() creates the asset when it is missing, so null here
-            // means the create itself failed (unwritable Assets/Resources, or a non-SorollaConfig asset
-            // squatting the exact path the runtime's Resources.Load needs). Say that instead of offering a
-            // Create button that would take the same failing path again.
             if (_config == null || SerializedConfig == null)
             {
                 if (group == ReadinessGroup.BuildAndProject)
@@ -56,24 +39,15 @@ namespace Sorolla.Palette.Editor.UI
 
             switch (group)
             {
-                // MAX ad units. ValidatedField applies at the LEAF level (each Android/iOS string), not to
-                // the PlatformAdUnitId struct: a leaf binds a real SerializedProperty, which avoids the
-                // double-label and [Header]-decorator problems a struct-level PropertyField hits.
                 case ReadinessGroup.AppLovinMax:
                     if (SdkDetector.IsInstalled(SdkId.AppLovinMAX))
                     {
                         inputs.Add(AdUnitFoldout("Rewarded", "rewardedAdUnit"));
                         inputs.Add(AdUnitFoldout("Interstitial", "interstitialAdUnit"));
-                        // "(optional)" casing matches every other optional-vendor label in this window.
                         inputs.Add(AdUnitFoldout("Banner (optional)", "bannerAdUnit"));
                     }
                     break;
 
-                // Adjust (Full mode only). adjustAppToken is required in Full mode (SdkConfigDetector: empty
-                // or length <= 5 grades the row red; builds are never stopped, see BuildValidatorPreprocessor)
-                // - Invalid state + subtext while unresolved, no subtext once valid. Sandbox Mode is
-                // deliberately NOT here: its checkbox renders under its own check row, beside the warning
-                // that explains it (see SandboxModeToggle).
                 case ReadinessGroup.Adjust:
                     if (!SorollaSettings.IsPrototype && SdkDetector.IsInstalled(SdkId.Adjust))
                     {
@@ -91,10 +65,6 @@ namespace Sorolla.Palette.Editor.UI
                     }
                     break;
 
-                // Verbose Logging sits with the check row that reports it, so the warning and the switch
-                // that clears it are never in different groups. Toggle rather than PropertyField: a
-                // PropertyField would render verboseLogging's own [Header("Logging")] as a stray section
-                // line above the checkbox.
                 case ReadinessGroup.BuildAndProject:
                     inputs.Add(new Toggle("Verbose Logging")
                     {
@@ -107,9 +77,6 @@ namespace Sorolla.Palette.Editor.UI
             return inputs;
         }
 
-        /// <summary>The Adjust sandbox switch, rendered under its own check row rather than in the field
-        /// list above - the warning it answers used to say "untick Sandbox Mode in the Adjust group below",
-        /// making the reader hunt for the control being described.</summary>
         internal static VisualElement SandboxModeToggle()
         {
             var toggle = new Toggle("Sandbox Mode")
@@ -122,8 +89,6 @@ namespace Sorolla.Palette.Editor.UI
             return toggle;
         }
 
-        /// <summary>A plain optional string field: no documented required/invalid rule, so its state is
-        /// just filled-vs-empty and there is no subtext to show.</summary>
         VisualElement OptionalField(string propertyName, string label) =>
             ValidatedField.CreateBound(SerializedConfig.FindProperty(propertyName), label, value =>
                 string.IsNullOrEmpty(value)
@@ -138,10 +103,6 @@ namespace Sorolla.Palette.Editor.UI
             return foldout;
         }
 
-        /// <summary>Empty is fully neutral (Arthur, confirmed twice) - no icon, no color, as calm as an
-        /// untouched stock field, since ads are optional at prototype stage and Banner is explicitly
-        /// optional. A non-empty value is checked against the MAX ad-unit id format (16 lowercase hex):
-        /// a malformed id is amber (the warn color, not Invalid's fail red) - a soft warning, not a failure.</summary>
         VisualElement AdUnitField(string label, string propertyPath) =>
             ValidatedField.CreateBound(SerializedConfig.FindProperty(propertyPath), label, value =>
             {

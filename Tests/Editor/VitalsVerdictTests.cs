@@ -4,12 +4,6 @@ using Sorolla.Palette.Health;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     The runtime Vitals verdict: one computation shared by the overlay's Report pane and the QA-bridge
-    ///     snapshot. Pins the fail-closed rules - a FAIL outranks everything, and an all-green report over a
-    ///     session that exercised nothing is NOT PROVEN, never green - plus the ownership routing that decides
-    ///     which section a row lands in (and that an unknown group can never fall off the report).
-    /// </summary>
     [TestFixture]
     public class VitalsVerdictTests
     {
@@ -46,8 +40,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void AllPass_IsGreenOnlyWhenCoverageIsNotThin()
         {
-            // The "green only after played" rule, expressed against whatever the ambient session coverage is:
-            // all rows passing is necessary but NOT sufficient - thin coverage must resolve to NOT PROVEN.
             SorollaVitalsVerdictReport report = SorollaDiagnostics.ComputeVerdict(Rows(
                 Row("Config", "a", SorollaDiagnosticSeverity.Pass),
                 Row("Ads", "b", SorollaDiagnosticSeverity.Pass)));
@@ -61,9 +53,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void EmptyLedger_IsAlwaysThin_EvenWithEventsFlowing()
         {
-            // The defect this pins (hungrysnake iOS 2026-07-20): coverage-thin used to be "0 events",
-            // and a boot sequence alone fires enough events to defeat it. Coverage now comes from the
-            // per-build ledger, so a build that proved nothing is thin no matter what the counters say.
             SorollaCoverageLedger.Clear();
             try
             {
@@ -173,8 +162,6 @@ namespace Sorolla.Palette.Editor.Tests
             StringAssert.Contains("Every Palette mode requires", rows[0].Why);
         }
 
-        // ── TEST YOUR GAME rows: the one list behind both the matrix and NOT PROVEN ──
-
         static readonly CapabilityState Excluded = new CapabilityState(false, false, false);
         static readonly CapabilityState Included = new CapabilityState(false, true, true);
 
@@ -192,7 +179,6 @@ namespace Sorolla.Palette.Editor.Tests
             var inputs = new SorollaCoverageInputs
             {
                 Ads = Excluded, Adjust = Excluded, Iap = Excluded,
-                // Stale ad unit ids in a config the game no longer ships MAX for prove nothing.
                 InterstitialConfigured = true, RewardedConfigured = true,
             };
 
@@ -206,9 +192,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void EveryVisibleToDoRow_MakesCoverageThin()
         {
-            // The row list IS the verdict input: no row may be visible-but-not-voting, and none may vote
-            // while invisible. Proving them one at a time must walk coverage to satisfied exactly when the
-            // last visible row flips.
             var inputs = new SorollaCoverageInputs
             {
                 Ads = Included, Adjust = Included, Iap = Included,
@@ -257,7 +240,6 @@ namespace Sorolla.Palette.Editor.Tests
             inputs.Proved |= SorollaCoverageFact.Rewarded;
             Assert.IsFalse(SorollaDiagnostics.IsCoverageThin(inputs));
 
-            // Both formats configured: one proved format never stands in for the other.
             inputs.InterstitialConfigured = true;
             Assert.IsTrue(SorollaDiagnostics.IsCoverageThin(inputs));
             inputs.Proved |= SorollaCoverageFact.Interstitial;
@@ -323,8 +305,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void NotTestedRows_AreToDo_NeverErrors()
         {
-            // A capability nobody exercised is a TO DO row, never a red row: nothing about the row list
-            // reaches the issue sections, which key on diagnostic-row severity.
             var inputs = new SorollaCoverageInputs
             {
                 Ads = Included, Adjust = Included, Iap = Included,
@@ -340,13 +320,9 @@ namespace Sorolla.Palette.Editor.Tests
             }
         }
 
-        // ── Adjust verification: an answer is not a success ──────────────
-
         [Test]
         public void RejectedVerification_DoesNotCompleteTheRequirement()
         {
-            // The defect this pins: "a callback arrived" was treated as proof, so a rejected verification
-            // completed the row and the build could read fully proved with attribution revenue broken.
             var inputs = new SorollaCoverageInputs
             {
                 State = new SorollaQaState
@@ -370,8 +346,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void EnvironmentMismatch_CompletesTheRequirement_AndSaysWhy()
         {
-            // The sandbox answer is deterministic and proves the call round-tripped, which is all this row
-            // claims. It must not be confused with a verified purchase, so the wording says so.
             var state = new SorollaQaState
             {
                 IapTrackingAttached = true,
@@ -391,8 +365,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void EveryAttentionRow_CarriesASolution()
         {
-            // The other half of the four-state rule: a Palette mechanism that was attempted and failed
-            // surfaces as an issue row WITH a fix, never as a bare red word.
             var rows = new List<SorollaDiagnosticRow>();
             SorollaDiagnostics.BuildRows(rows);
 
@@ -427,7 +399,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void UnknownGroup_FailsClosedToSorolla()
         {
-            // A row added later must land in "send to Sorolla", never silently vanish from the report.
             Assert.AreEqual(SorollaRowOwner.Sorolla,
                 SorollaDiagnostics.OwnerOf(Row("Something New", "x", SorollaDiagnosticSeverity.Fail)));
             Assert.AreEqual(SorollaRowOwner.Sorolla,

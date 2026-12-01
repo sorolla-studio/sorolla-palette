@@ -10,7 +10,6 @@ permissions:
   pages: write
   id-token: write
 
-# Only one deploy at a time; don't cancel in-progress deploys.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -48,9 +47,6 @@ jobs:
           mkdir -p unity-refs/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine
           docker cp "$CID:/opt/unity/Editor/Data/Managed/UnityEngine/." \
             unity-refs/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine/
-          # uGUI (UnityEngine.EventSystems) is a built-in package, not a Managed core module:
-          # locate the editor's precompiled copy and place it beside the Managed DLLs, same as
-          # docs-check.yml. Fail loud if absent.
           UGUI_IN_IMAGE=$(docker run --rm "$IMAGE" sh -c "find /opt/unity -name UnityEngine.UI.dll 2>/dev/null | head -1")
           if [ -z "$UGUI_IN_IMAGE" ]; then
             echo "::error::UnityEngine.UI.dll (uGUI) not found in $IMAGE."

@@ -1,8 +1,5 @@
 #import <AppTrackingTransparency/AppTrackingTransparency.h>
 
-// Native ATT bridge — replaces com.unity.ads.ios-support dependency.
-// Status values: 0=NotDetermined, 1=Restricted, 2=Denied, 3=Authorized
-
 typedef void (*ATTCallback)(int status);
 
 extern "C" {
@@ -11,7 +8,7 @@ int _SorollaATT_GetStatus() {
     if (@available(iOS 14, *)) {
         return (int)[ATTrackingManager trackingAuthorizationStatus];
     }
-    return 3; // Pre-iOS 14: always authorized
+    return 3;
 }
 
 void _SorollaATT_RequestAuthorization(ATTCallback callback) {
@@ -25,9 +22,9 @@ void _SorollaATT_RequestAuthorization(ATTCallback callback) {
         }];
     } else {
         if (callback) {
-            callback(3); // Pre-iOS 14: always authorized
+            callback(3);
         }
     }
 }
 
-} // extern "C"
+}

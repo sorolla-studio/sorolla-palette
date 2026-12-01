@@ -2,7 +2,6 @@ using System;
 
 namespace Sorolla.Palette.Health
 {
-    /// <summary>How a supported SDK capability participates in each mode.</summary>
     internal enum CapabilityRule
     {
         Core,
@@ -11,11 +10,6 @@ namespace Sorolla.Palette.Health
         Optional,
     }
 
-    /// <summary>
-    ///     One resolved applicability decision shared by editor health and runtime Vitals.
-    ///     Required describes the mode contract. Included describes the actual package set.
-    ///     Dependent checks exist only when Applicable is true.
-    /// </summary>
     internal readonly struct CapabilityState
     {
         public readonly bool Required;
@@ -30,17 +24,8 @@ namespace Sorolla.Palette.Health
         }
     }
 
-    /// <summary>
-    ///     Pure capability policy. Producers supply trusted mode/package facts; consumers never infer
-    ///     applicability from UI labels, validation results, or stale configuration values.
-    /// </summary>
     internal static class CapabilityPolicy
     {
-        /// <summary>
-        ///     The ONE module → rule table. The editor gate catalog and the runtime capability accessors both
-        ///     read it, so a vendor cannot be "required in Full" on one surface and optional on the other.
-        ///     Unknown modules throw rather than defaulting: a new module must declare its rule here once.
-        /// </summary>
         internal static CapabilityRule RuleFor(SdkModule module)
         {
             switch (module)

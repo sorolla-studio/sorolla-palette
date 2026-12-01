@@ -5,23 +5,16 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     AppLovin MAX adapter implementation. Registered at runtime.
-    /// </summary>
     [Preserve]
     internal class MaxAdapterImpl : IMaxAdapter
     {
         string _bannerId;
         bool _init;
-        // _init only flips true after MAX finishes (OnSdkInit), so a second Initialize() in the
-        // init window would pass an `if (_init)` guard and re-subscribe OnSdkInitializedEvent,
-        // double-registering the ad-revenue callbacks. _initStarted is set at entry to block that (DR-02).
         bool _initStarted;
         string _interstitialId;
         bool _interstitialReady;
         Action _onInterstitialComplete;
         Action _onInterstitialFailed;
-        // Label of the show MAX is displaying, until it hides or fails; display errors may not echo it.
         string _interstitialPlacement;
         string _rewardedPlacement;
 
@@ -44,10 +37,6 @@ namespace Sorolla.Palette.Adapters
         int _savedSleepTimeout;
         bool _screenAwakeActive;
 
-        // Exponential backoff for ad load failures, per AppLovin guidance:
-        // https://dash.applovin.com/documentation/mediation/unity/ad-formats/interstitials
-        // Without backoff, no-fill / network failures retry-storm the waterfall and
-        // burn battery + heat. Cap at 2^6 = 64s.
         const int MaxBackoffShift = 6;
         int _interstitialRetryAttempt;
         int _rewardedRetryAttempt;
@@ -83,17 +72,10 @@ namespace Sorolla.Palette.Adapters
             MaxSdk.SetVerboseLogging(verboseLogging);
             MaxSdk.SetCreativeDebuggerEnabled(verboseLogging);
 
-            // Keep MAX's own per-event threading (null). A fullscreen ad pauses Unity, so MAX reports its
-            // revenue on a background thread: it must reach Adjust and Firebase there, because an app
-            // closed or killed during the ad never runs its main thread again. True held that revenue
-            // until the ad closed and lost it (3.18.1-4.0.8); false would move every other ad callback
-            // off the main thread. Palette state reached from MAX's thread hands itself to the main
-            // thread (MainThread).
             MaxSdkBase.InvokeEventsOnUnityMainThread = null;
 
             MaxSdkCallbacks.OnSdkInitializedEvent += OnSdkInit;
 
-            // SDK key is read from AppLovinSettings; Palette editor auto-syncs the shared publisher key.
             MaxSdk.InitializeSdk();
         }
 
@@ -117,8 +99,6 @@ namespace Sorolla.Palette.Adapters
             MaxSdk.ShowCreativeDebugger();
         }
 
-        // Palette runs Google UMP itself with AppLovin's consent flow disabled, so AppLovin takes the
-        // resolved decision from this flag (it records it at SDK initialization).
         public void UpdateConsent(bool consent)
         {
             MaxSdk.SetHasUserConsent(consent);
@@ -135,9 +115,6 @@ namespace Sorolla.Palette.Adapters
             MaxAdapter.RegisterImpl(impl);
         }
 
-        // Prevent device screen from dimming/sleeping while a fullscreen ad is displayed.
-        // MAX and mediated networks don't consistently set FLAG_KEEP_SCREEN_ON on every adapter,
-        // and some hidden/failed callbacks can be missed; focus-regain acts as a safety release.
         void AcquireScreenWake()
         {
             if (_screenAwakeActive) return;
@@ -160,7 +137,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnSdkInit(MaxSdkBase.SdkConfiguration config)
         {
-            // config is not read: its consent geography is AppLovin's, and Google UMP decides consent.
             PaletteLog.Vital("[Palette:MAX] Initialized");
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Ready,
                 "initialized", "Initialized");
@@ -191,7 +167,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId/adInfo identify the MAX callback source; Palette tracks one configured rewarded unit here.
             _rewardedReady = true;
             _rewardedLoadFailed = false;
             _lastRewardedLoadIssue = "Loaded";
@@ -216,7 +191,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdLoadFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
         {
-            // adUnitId identifies the MAX callback source; Palette tracks one configured rewarded unit here.
             _rewardedReady = false;
             _rewardedLoadFailed = true;
             _lastRewardedLoadIssue = $"Load failed: code={(int)errorInfo.Code}, mediatedCode={errorInfo.MediatedNetworkErrorCode}";
@@ -235,7 +209,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdHidden(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId/adInfo identify the MAX callback source; hiding always triggers the same reload path.
             ReleaseScreenWake();
             _rewardedReady = false;
             _rewardedPlacement = null;
@@ -244,11 +217,9 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdDisplayFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId identifies the MAX callback source; adInfo carries the network detail we need.
             ReleaseScreenWake();
             _rewardedReady = false;
 
-            // Any visible overlay should be dismissed once we know we won't show.
             if (_userWaitingForRewarded)
             {
                 _userWaitingForRewarded = false;
@@ -270,7 +241,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdReceivedReward(string adUnitId, MaxSdkBase.Reward reward, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId/reward/adInfo are not needed; Palette treats any reward callback as completion.
             if (_userWaitingForRewarded)
             {
                 _userWaitingForRewarded = false;
@@ -287,7 +257,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnRewardedAdRevenuePaid(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId is redundant with adInfo.AdUnitIdentifier for Palette revenue telemetry.
             TrackAdRevenue(adInfo, "rewarded");
         }
 
@@ -297,7 +266,6 @@ namespace Sorolla.Palette.Adapters
             if (_lastRewardedLoadIssue == "Not requested")
                 _lastRewardedLoadIssue = "Requested";
 
-            // Only show overlay when user is actively waiting for an ad
             if (_userWaitingForRewarded)
                 OnAdLoadingStateChanged?.Invoke(AdType.Rewarded, true);
             MaxSdk.LoadRewardedAd(_rewardedId);
@@ -311,9 +279,6 @@ namespace Sorolla.Palette.Adapters
             int gen = ++_rewardedRetryGen;
             PaletteLog.Verbose($"[Palette:MAX] Rewarded load retry in {delay}s (attempt {_rewardedRetryAttempt})");
 
-            // Defensive: if Bootstrapper hasn't wired the scheduler, fall back to
-            // immediate load (matches pre-fix behavior). In practice never hits —
-            // ScheduleDelegate is set at BeforeSceneLoad, well before MAX init.
             if (MaxAdapter.ScheduleDelegate == null) { LoadRewarded(); return; }
 
             MaxAdapter.ScheduleDelegate(delay, () =>
@@ -377,7 +342,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnInterstitialAdLoaded(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId/adInfo identify the MAX callback source; Palette tracks one configured interstitial unit here.
             _interstitialReady = true;
             _interstitialLoadFailed = false;
             _lastInterstitialLoadIssue = "Loaded";
@@ -402,7 +366,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnInterstitialAdLoadFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo)
         {
-            // adUnitId identifies the MAX callback source; Palette tracks one configured interstitial unit here.
             _interstitialReady = false;
             _interstitialLoadFailed = true;
             _lastInterstitialLoadIssue = $"Load failed: code={(int)errorInfo.Code}, mediatedCode={errorInfo.MediatedNetworkErrorCode}";
@@ -421,7 +384,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnInterstitialAdHidden(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId/adInfo identify the MAX callback source; hidden means the interstitial flow completed.
             ReleaseScreenWake();
             _interstitialReady = false;
             _interstitialPlacement = null;
@@ -444,7 +406,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnInterstitialAdDisplayFailed(string adUnitId, MaxSdkBase.ErrorInfo errorInfo, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId identifies the MAX callback source; adInfo carries the network detail we need.
             ReleaseScreenWake();
             _interstitialReady = false;
 
@@ -470,7 +431,6 @@ namespace Sorolla.Palette.Adapters
 
         void OnInterstitialAdRevenuePaid(string adUnitId, MaxSdkBase.AdInfo adInfo)
         {
-            // adUnitId is redundant with adInfo.AdUnitIdentifier for Palette revenue telemetry.
             TrackAdRevenue(adInfo, "interstitial");
         }
 
@@ -480,7 +440,6 @@ namespace Sorolla.Palette.Adapters
             if (_lastInterstitialLoadIssue == "Not requested")
                 _lastInterstitialLoadIssue = "Requested";
 
-            // Only show overlay when user is actively waiting for an ad
             if (_userWaitingForInterstitial)
                 OnAdLoadingStateChanged?.Invoke(AdType.Interstitial, true);
             MaxSdk.LoadInterstitial(_interstitialId);
@@ -535,13 +494,6 @@ namespace Sorolla.Palette.Adapters
 
         #region Ad Show Telemetry
 
-        // User-intent events. Background load/retry churn is left to the MAX dashboard;
-        // Firebase gets the two events that matter for the in-app funnel:
-        //   ad_show_requested  — user code called ShowRewardedAd/ShowInterstitialAd
-        //   ad_show_failed     — that call returned without showing an ad
-        // Pair with existing ad_impression to get show-rate = impressions / requests.
-        // Breakdown by `reason` isolates offline/no-fill (not_ready) vs display bugs
-        // (display_error) vs init race conditions (not_initialized).
         static void TrackAdShowRequested(string adFormat, string placement)
         {
             var parameters = new Dictionary<string, object>
@@ -581,9 +533,6 @@ namespace Sorolla.Palette.Adapters
 
         static void TrackAdRevenue(MaxSdkBase.AdInfo adInfo, string adFormat)
         {
-            // MaxAdapter records the impression for the Vitals "Ad revenue" row (DR-09) and fans it out to
-            // Adjust/Firebase through MaxAdRevenueRelay, so the MAX bridge stays MAX-only. It drops MAX's -1
-            // "no valid revenue" first. Placement is the label MAX echoes from the show call.
             MaxAdapter.RecordAdRevenue(new MaxAdRevenueInfo(adInfo.NetworkName, adInfo.Revenue, "USD", adFormat,
                 adInfo.RevenuePrecision, adInfo.AdUnitIdentifier, adInfo.Placement));
         }

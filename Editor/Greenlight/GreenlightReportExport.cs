@@ -6,22 +6,10 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor.Greenlight
 {
-    /// <summary>
-    ///     The AUDITABLE canonical report export. The Editor greenlight's flattened display rows
-    ///     hide inert rows; this exporter renders every readiness row, including NotApplicable and
-    ///     OptionalSkipped, with
-    ///     its stable id, requirement + reason, disposition, outcome, and EVERY finding that row retained
-    ///     with the action paired to it -
-    ///     plus a build/context fingerprint so a pasted result can be tied to the
-    ///     exact game, build, mode, platform, phase, and SDK COMMIT that produced it. One readable text
-    ///     rendering, clipboard as the transport: one report beats two that can disagree.
-    /// </summary>
     static class GreenlightReportExport
     {
         internal const string Schema = "sorolla.greenlight-report/1";
 
-        /// <summary>Identity + context a report was produced under, so a copied result is never ambiguous about
-        /// which build it describes. Captured at evaluation time.</summary>
         internal readonly struct Fingerprint
         {
             public readonly string SdkVersion;
@@ -65,8 +53,6 @@ namespace Sorolla.Palette.Editor.Greenlight
             };
         }
 
-        /// <summary>Human-readable rendering of the same canonical report - includes disposition + requirement
-        /// so an inert row is not mistaken for an evaluated PASS.</summary>
         internal static string ToText(ReadinessReport report)
         {
             Fingerprint fingerprint = report?.Fingerprint ?? Fingerprint.Capture();
@@ -81,11 +67,6 @@ namespace Sorolla.Palette.Editor.Greenlight
 
             foreach (ReadinessRow row in report?.Rows ?? Array.Empty<ReadinessRow>())
             {
-                // Never print an affirmative [Pass] for a result that was not evaluated evidence. Three
-                // cases: a gate that does not apply to the platform/mode this report judged, an optional
-                // gate nothing reported on, and a deliberate producer skip. The first two carry the model's
-                // default Pass outcome precisely because they never voted, which is exactly why they must
-                // not read as one.
                 string outcomeLabel =
                     row.Disposition == ReadinessDisposition.NotApplicable ? "NotApplicable"
                     : row.Disposition == ReadinessDisposition.OptionalSkipped ? "OptionalSkipped"
@@ -96,14 +77,9 @@ namespace Sorolla.Palette.Editor.Greenlight
                 if (!string.IsNullOrEmpty(row.RequirementReason))
                     sb.AppendLine($"    reason: {row.RequirementReason}");
 
-                // EVERY finding, each with its own severity and its own action. A check that observed five
-                // problems prints five, because the window renders five: same model, two renderings.
                 foreach (ReadinessFinding finding in row.Findings)
                 {
                     AppendBlock(sb, $"[{FindingLabel(finding)}] evidence", finding.Evidence);
-                    // A passing finding's action is a caveat naming what the pass did NOT establish, so it
-                    // is not labelled as a fix a studio still owes. When the evidence IS the instruction,
-                    // both slots hold the same text - print it once.
                     if (finding.Fix != finding.Evidence)
                         AppendBlock(sb, finding.Outcome == ReadinessOutcome.Pass ? "note" : "fix", finding.Fix);
                 }
@@ -115,13 +91,9 @@ namespace Sorolla.Palette.Editor.Greenlight
             return sb.ToString();
         }
 
-        /// <summary>A deliberate skip prints as "Skipped", never as an affirmative Pass, at the finding level
-        /// too - the same rule the row line follows.</summary>
         static string FindingLabel(ReadinessFinding finding) =>
             finding.Informational ? "Skipped" : OutcomeLabel(finding.Outcome);
 
-        /// <summary>One labelled block, with continuation lines indented under it - a multi-line diagnosis
-        /// stays one readable unit instead of being truncated to its first line.</summary>
         static void AppendBlock(StringBuilder sb, string label, string text)
         {
             if (string.IsNullOrEmpty(text)) return;

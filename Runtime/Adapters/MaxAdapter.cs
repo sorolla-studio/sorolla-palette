@@ -30,9 +30,6 @@ namespace Sorolla.Palette.Adapters
         Denied,
     }
 
-    /// <summary>
-    ///     Interface for MAX adapter implementation.
-    /// </summary>
     internal interface IMaxAdapter
     {
         bool IsInitialized { get; }
@@ -79,19 +76,12 @@ namespace Sorolla.Palette.Adapters
         }
     }
 
-    /// <summary>
-    ///     AppLovin MAX adapter. Delegates to implementation when available.
-    /// </summary>
     internal static class MaxAdapter
     {
         const string Tag = "[Palette:MAX]";
 
         private static IMaxAdapter s_impl;
 
-        // Coroutine scheduler injected by SorollaBootstrapper. Used by MaxAdapterImpl
-        // for exponential-backoff retries on ad load failures (per AppLovin guidance).
-        // Adapter assembly has no MonoBehaviour to host coroutines itself; Bootstrapper
-        // is the SDK-wide persistent host.
         internal static Action<float, Action> ScheduleDelegate;
 
         internal static void RegisterImpl(IMaxAdapter impl)
@@ -101,21 +91,16 @@ namespace Sorolla.Palette.Adapters
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Registered,
                 "registered", "Implementation registered");
 
-            // Forward events from implementation
             impl.OnAdLoadingStateChanged += (type, loading) => OnAdLoadingStateChanged?.Invoke(type, loading);
             impl.OnSdkInitialized += () => OnSdkInitialized?.Invoke();
         }
 
-        /// <summary>Whether a MAX implementation has registered</summary>
         public static bool IsRegistered => s_impl != null;
 
-        /// <summary>Whether MAX has fired its SDK initialized callback</summary>
         public static bool IsInitialized => s_impl?.IsInitialized ?? false;
 
-        /// <summary>Whether a rewarded ad is ready to show</summary>
         public static bool IsRewardedAdReady => s_impl?.IsRewardedAdReady ?? false;
 
-        /// <summary>Whether an interstitial ad is ready to show</summary>
         public static bool IsInterstitialAdReady => s_impl?.IsInterstitialAdReady ?? false;
 
         public static bool HasRewardedLoadStarted => s_impl?.HasRewardedLoadStarted ?? false;
@@ -125,23 +110,14 @@ namespace Sorolla.Palette.Adapters
         public static string LastRewardedLoadIssue => s_impl?.LastRewardedLoadIssue ?? "Not requested";
         public static string LastInterstitialLoadIssue => s_impl?.LastInterstitialLoadIssue ?? "Not requested";
 
-        /// <summary>Event fired when ad loading state changes. (adType, isLoading)</summary>
         public static event Action<AdType, bool> OnAdLoadingStateChanged;
 
-        /// <summary>Event fired when MAX SDK is initialized. Use this to initialize other SDKs like Adjust.</summary>
         public static event Action OnSdkInitialized;
 
         internal static event Action<MaxAdRevenueInfo> OnAdRevenueTracked;
 
-        /// <summary>
-        ///     Fans one paid impression out to diagnostics, Adjust and Firebase, on the calling thread: MAX reports
-        ///     fullscreen revenue on a background thread while Unity is paused.
-        /// </summary>
         internal static void RecordAdRevenue(MaxAdRevenueInfo info)
         {
-            // MAX returns Revenue = -1 when the impression has no valid revenue (error or test mode,
-            // per AppLovin docs). Forwarding it would push negative revenue into Adjust/Firebase/
-            // downstream analytics and corrupt ROAS, so drop the fan-out and warn with the raw value.
             if (info.Revenue < 0)
             {
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
@@ -180,28 +156,16 @@ namespace Sorolla.Palette.Adapters
                 onFailed?.Invoke();
         }
 
-        /// <summary>
-        ///     GDPR consent flag for AppLovin (SetHasUserConsent). Set before MAX initializes, and again
-        ///     whenever the consent decision changes.
-        /// </summary>
         public static void UpdateConsent(bool consent)
         {
             s_impl?.UpdateConsent(consent);
         }
 
-        /// <summary>
-        ///     Show AppLovin's Mediation Debugger — integration status per network,
-        ///     adapter SDK versions, and per-network Live Test Ads.
-        /// </summary>
         public static void ShowMediationDebugger()
         {
             s_impl?.ShowMediationDebugger();
         }
 
-        /// <summary>
-        ///     Show AppLovin's Creative Debugger — long-press a live ad while enabled
-        ///     to see network, ad unit, bid price, and creative ID for that impression.
-        /// </summary>
         public static void ShowCreativeDebugger()
         {
             s_impl?.ShowCreativeDebugger();

@@ -5,7 +5,6 @@ using UnityEngine.Purchasing;
 
 namespace Sorolla.Palette.Purchasing
 {
-    /// <summary>Primitive purchase fields extracted from a Unity IAP PendingOrder, before any validation.</summary>
     internal readonly struct RawPurchaseData
     {
         public readonly string ProductId;
@@ -29,16 +28,10 @@ namespace Sorolla.Palette.Purchasing
         }
     }
 
-    /// <summary>
-    ///     Pure extraction of primitive purchase fields from Unity IAP's PendingOrder object graph.
-    ///     No business validation - just field mapping (plus Apple payload diagnostic logging,
-    ///     which also only reads the order graph).
-    /// </summary>
     internal static class PurchaseOrderAdapter
     {
         const string Tag = "[Palette:PurchaseOrderAdapter]";
 
-        /// <summary>Returns null when the order has no cart/product to extract (nothing to track).</summary>
         public static RawPurchaseData? Extract(PendingOrder order)
         {
             var product = order?.CartOrdered?.Items()?.FirstOrDefault()?.Product;
@@ -57,11 +50,6 @@ namespace Sorolla.Palette.Purchasing
                 storeEnvironment: ResolveStoreEnvironment(order));
         }
 
-        // Resolves the stable dedup identity for a purchase. On iOS, StoreKit's
-        // OriginalTransactionID points back to the first purchase of a non-consumable, so a
-        // restore / re-delivery shares it (while TransactionID is fresh). For consumables each
-        // purchase gets its own original, so distinct buys stay distinct. Falls back to
-        // transactionId when no original is available (Android, undecodable).
         static string ResolveDedupKey(PendingOrder order, string transactionId)
         {
 #if UNITY_IOS
@@ -71,12 +59,6 @@ namespace Sorolla.Palette.Purchasing
             return transactionId;
         }
 
-        // Resolves the store's reported environment for the purchase. On iOS, this is decoded
-        // from the StoreKit JWS `environment` claim, independent of build type (TestFlight is a
-        // release build but transacts against "sandbox"). This is still an unverified client
-        // label, not receipt validation. Returns null on Android / other, where there is no
-        // reliable client-side sandbox signal (that is a server-side Play Developer API
-        // determination), so the event is labelled "unknown" rather than guessed.
         static string ResolveStoreEnvironment(PendingOrder order)
         {
 #if UNITY_IOS

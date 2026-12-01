@@ -10,12 +10,9 @@ namespace Sorolla.Palette.Editor.Tests
         private const string ActivityClass = "com.unity3d.player.UnityPlayerActivity";
         private const string GameActivityClass = "com.unity3d.player.UnityPlayerGameActivity";
 
-        // --- DetectWrongMainActivityInXml ---
-
         [Test]
         public void DetectWrongMainActivity_WrongClass_ReturnsClassName()
         {
-            // Manifest has UnityPlayerActivity, but project expects GameActivity
             var xml = @"<?xml version=""1.0"" encoding=""utf-8""?>
 <manifest xmlns:android=""http://schemas.android.com/apk/res/android"" package=""com.unity3d.player"">
     <application>
@@ -71,8 +68,6 @@ namespace Sorolla.Palette.Editor.Tests
 
             Assert.IsNull(result);
         }
-
-        // --- DetectLauncherManifestIssueInXml ---
 
         [Test]
         public void DetectLauncherManifestIssue_MissingActivity_ReturnsError()
@@ -143,8 +138,6 @@ namespace Sorolla.Palette.Editor.Tests
 
             Assert.That(result, Does.Contain("no <application> element"));
         }
-
-        // --- FixMainActivity tools:replace ---
 
         [Test]
         public void FixMainActivity_WithoutToolsReplace_SkipsIt()

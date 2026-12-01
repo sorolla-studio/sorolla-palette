@@ -3,7 +3,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>The window's footer: documentation, source, and the issue tracker, as text-styled links.</summary>
     static class FooterLinks
     {
         const string RepoUrl = "https://github.com/sorolla-studio/sorolla-palette";

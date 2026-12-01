@@ -7,21 +7,9 @@ namespace Sorolla.Palette.Editor
         const string ManifestFile = "Assets/Plugins/Android/AndroidManifest.xml";
         const string LauncherManifestFile = "Assets/Plugins/Android/LauncherManifest.xml";
 
-        /// <summary>
-        ///     Check Android manifest health. Everything reported here is RESIDUE, in the strict sense: the
-        ///     sanitizer attempts a repair for each of these, saves the file, and RE-DETECTS - so anything
-        ///     still in its Remaining* set survived a repair attempt. The fixes say exactly that and name the
-        ///     manual edit, because pressing Refresh only repeats the write that already failed to stick.
-        ///
-        ///     There is no second detection path here. The old fresh-detection fallback could disagree with
-        ///     what the sanitizer had just done, and it was unreachable anyway: every caller runs
-        ///     RunSafeAutoFixes immediately before RunAllChecks, which is what stashes these diagnostics.
-        /// </summary>
         static void CheckAndroidManifest(List<ValidationResult> results,
             AndroidManifestSanitizer.ManifestDiagnostics diagnostics)
         {
-            // Validation ran without its repair pass - report nothing rather than invent a detection the
-            // fixes below could not honestly describe. The row then states that no result was produced.
             if (diagnostics == null) return;
 
             bool hasIssues = false;

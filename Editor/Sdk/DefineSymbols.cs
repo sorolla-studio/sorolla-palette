@@ -7,23 +7,13 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Manages scripting define symbols for Palette SDK.
-    /// </summary>
     [InitializeOnLoad]
     internal static class DefineSymbols
     {
-        /// <summary>
-        ///     Package ID to define symbol mapping.
-        ///     When a package is detected, its corresponding define is set globally.
-        /// </summary>
         private static readonly Dictionary<string, string[]> PackageDefines = new()
         {
-            // MAX SDK - both for defineConstraints and internal #if usage
             { "com.applovin.mediation.ads", new[] { "APPLOVIN_MAX_INSTALLED", "SOROLLA_MAX_ENABLED" } },
-            // Adjust SDK
             { "com.adjust.sdk", new[] { "ADJUST_SDK_INSTALLED", "SOROLLA_ADJUST_ENABLED" } },
-            // Firebase modules
             { "com.google.firebase.analytics", new[] { "FIREBASE_ANALYTICS_INSTALLED" } },
             { "com.google.firebase.crashlytics", new[] { "FIREBASE_CRASHLYTICS_INSTALLED" } },
             { "com.google.firebase.remote-config", new[] { "FIREBASE_REMOTE_CONFIG_INSTALLED" } },
@@ -31,10 +21,8 @@ namespace Sorolla.Palette.Editor
 
         static DefineSymbols()
         {
-            // Run on domain reload
             EditorApplication.delayCall += RefreshSdkDefines;
 
-            // Also listen for package changes
             Events.registeredPackages += OnPackagesChanged;
         }
 
@@ -43,15 +31,10 @@ namespace Sorolla.Palette.Editor
             RefreshSdkDefines();
         }
 
-        /// <summary>
-        ///     Detect installed SDK packages and set their global defines.
-        ///     This ensures defineConstraints work correctly in builds.
-        /// </summary>
         static void RefreshSdkDefines()
         {
             var listRequest = Client.List(true, false);
 
-            // Wait for the request to complete
             while (!listRequest.IsCompleted)
             {
                 System.Threading.Thread.Sleep(10);
@@ -88,9 +71,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Set a define only if the current state differs. Returns true if changed.
-        /// </summary>
         static bool SetIfChanged(string define, bool enabled)
         {
             bool changed = false;

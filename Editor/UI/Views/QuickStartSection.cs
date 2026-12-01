@@ -2,15 +2,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>
-    ///     The integration primer at the bottom of the window: how the SDK starts itself, and the three
-    ///     API patterns a game actually calls. Static content - no config or check state - so it is built
-    ///     once and never refreshed.
-    ///     The prose and the code are deliberately separate. CodeSnippetBlock ships a Copy button, which
-    ///     promises real pasteable syntax, so the auto-init/ATT facts stay a prose callout and only real,
-    ///     minimal, source-verified one-liners go behind a Copy (each checked against Runtime/Palette.Level.cs,
-    ///     Runtime/Palette.Economy.cs and Runtime/Palette.cs directly, not against docs or memory).
-    /// </summary>
     static class QuickStartSection
     {
         internal static VisualElement Create()

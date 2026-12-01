@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette
 {
-    // Persistent input bridge for the code-created debug menu. UI rendering and diagnostics state
-    // remain in their own types; this component only owns launch shortcuts and their gesture state.
     internal sealed class SorollaDebugMenuLauncher : MonoBehaviour
     {
         const float ScaleReferenceShortSide = 470.4f;
@@ -73,9 +71,6 @@ namespace Sorolla.Palette
         sealed class TapUnlockGesture
         {
             const int RequiredTapCount = 5;
-            /// <summary>Allowed gap between two consecutive taps. Measured tap-to-tap rather than from the
-            /// first tap, so five taps at a relaxed pace always count - the whole-sequence window used to
-            /// expire mid-gesture on anyone not tapping fast.</summary>
             const float MaxSecondsBetweenTaps = 2f;
             const float FinalTapHoldSeconds = 0.5f;
             const float TapAreaSize = 128f;

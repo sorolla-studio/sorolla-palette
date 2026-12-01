@@ -31,9 +31,6 @@ namespace Sorolla.Palette.Adapters
         public string Placement;
     }
 
-    /// <summary>
-    ///     Interface for Adjust adapter implementation.
-    /// </summary>
     internal interface IAdjustAdapter
     {
         void Initialize(string appToken, AdjustEnvironment environment, bool verboseLogging = false);
@@ -50,9 +47,6 @@ namespace Sorolla.Palette.Adapters
         void GetIdfa(Action<string> callback);
     }
 
-    /// <summary>
-    ///     Adjust SDK adapter. Delegates to implementation when available.
-    /// </summary>
     internal static class AdjustAdapter
     {
         const string Tag = "[Palette:Adjust]";

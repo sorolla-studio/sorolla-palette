@@ -86,7 +86,5 @@ namespace Sorolla.Palette
         [Header("Logging")]
         [Tooltip("Enable detailed SDK diagnostics and vendor debug logs. Forced OFF in release builds; production-safe health logs remain on.")]
         public bool verboseLogging;
-
-        // Firebase modules (Analytics, Crashlytics, Remote Config) are required and always enabled.
     }
 }

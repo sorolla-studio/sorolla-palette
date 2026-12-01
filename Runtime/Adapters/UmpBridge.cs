@@ -10,20 +10,10 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Google UMP, called directly: the consent information update, the consent form when UMP requires
-    ///     one, and the privacy options form. UMP writes the user's answer to the IAB TCF record that
-    ///     <see cref="IabTcf"/> reads. Every completion runs on the Unity main thread, error or not, and a
-    ///     failure only leaves the previous record in place. Editor and other platforms complete at once.
-    /// </summary>
     internal static class UmpBridge
     {
         const string Tag = "[Palette:UMP]";
 
-        /// <summary>
-        ///     Consent information update, then the consent form if UMP requires one. <paramref name="onDone"/>
-        ///     gets whether UMP answered without error; false in the Editor, where UMP does not run.
-        /// </summary>
         internal static void Gather(Action<bool> onDone)
         {
 #if UNITY_IOS && !UNITY_EDITOR
@@ -54,7 +44,6 @@ namespace Sorolla.Palette.Adapters
 #endif
         }
 
-        /// <summary>Whether UMP requires a privacy options entry point (the user is in a consent region).</summary>
         internal static bool PrivacyOptionsRequired
         {
             get
@@ -82,12 +71,9 @@ namespace Sorolla.Palette.Adapters
             }
         }
 
-        /// <summary>UMP's privacy options form, where the user can change their consent answer.</summary>
         internal static void ShowPrivacyOptions(Action onClosed)
         {
 #if UNITY_IOS && !UNITY_EDITOR
-            // A second call while the form is up (a double tap) waits for that form: overwriting the one
-            // callback slot would drop the first caller's completion when the form closes.
             bool formOpen = s_privacyOptionsClosed != null;
             s_privacyOptionsClosed += OnMainThread("Privacy options", _ => onClosed?.Invoke());
             if (!formOpen)
@@ -105,8 +91,6 @@ namespace Sorolla.Palette.Adapters
 #endif
         }
 
-        // UMP answers on its own thread (the Android UI thread, the iOS main queue). Callers are on the
-        // Unity main thread, so post the completion back to the context they called from.
         static Action<string> OnMainThread(string step, Action<bool> then)
         {
             SynchronizationContext mainThread = SynchronizationContext.Current;
@@ -151,8 +135,6 @@ namespace Sorolla.Palette.Adapters
 #elif UNITY_ANDROID && !UNITY_EDITOR
         const string Ump = "com.google.android.ump.";
 
-        // UMP's forms and consent update run on the UI thread. The activity stays referenced until UMP
-        // answers. A synchronous throw (UMP missing from the build) completes with its message.
         static void RunOnUiThread(Action<string> done, Action<AndroidJavaObject> body)
         {
             try
@@ -171,8 +153,6 @@ namespace Sorolla.Palette.Adapters
             }
         }
 
-        // One proxy type for UMP's three listener interfaces; each instance only receives the method of the
-        // interface it was created for. A null FormError is success.
         sealed class Listener : AndroidJavaProxy
         {
             readonly Action<string> _onResult;

@@ -2,11 +2,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>
-    /// Small colored pill labeling a status. ADVISORY/PASS/FAIL/WAIT render as solid fills
-    /// (confident, resolved states). GATED renders as a muted solid fill - the vendor is absent or
-    /// switched off, so nothing was verified and the pill must not look like a pass.
-    /// </summary>
     static class StatusBadge
     {
         internal enum Severity

@@ -5,7 +5,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette
 {
-    // Report the SDK verdict, fixes and coverage from the shared diagnostics facts.
     internal sealed partial class SorollaDebugMenuOverlay
     {
         VisualElement _reportHost;
@@ -41,8 +40,6 @@ namespace Sorolla.Palette
             _reportHost.Add(BuildReportFooter());
         }
 
-        // ── Verdict hero ──────────────────────────────────────────────────
-
         VisualElement BuildVerdictHero(in SorollaVitalsVerdictReport verdict)
         {
             var hero = new VisualElement();
@@ -77,8 +74,6 @@ namespace Sorolla.Palette
             return badge;
         }
 
-        // NOT PROVEN shares the amber "issues" treatment on purpose: it is a not-yet, and the one thing
-        // it must never look like is the green pill.
         static string VerdictBadgeClass(SorollaVitalsVerdict verdict) => verdict switch
         {
             SorollaVitalsVerdict.Failing => "sorolla-debugmenu-badge-failing",
@@ -105,8 +100,6 @@ namespace Sorolla.Palette
             item.AddToClassList(count > 0 || alwaysColored ? colorClass : "sorolla-debugmenu-count-zero");
             return item;
         }
-
-        // ── Healthy check details ─────────────────────────────────────────
 
         VisualElement BuildHealthyChecksSection(List<SorollaDiagnosticRow> rows)
         {
@@ -169,16 +162,12 @@ namespace Sorolla.Palette
             return line;
         }
 
-        // ── SDK context + responsibility division ─────────────────────────
-
         static VisualElement BuildContextLine()
         {
             var contextLine = new Label(SorollaDiagnostics.BuildMenuContextLine());
             contextLine.AddToClassList("sorolla-debugmenu-context-line");
             return contextLine;
         }
-
-        // ── FIX THESE (studio-owned) ──────────────────────────────────────
 
         VisualElement BuildFixTheseSection(List<SorollaDiagnosticRow> rows)
         {
@@ -198,10 +187,6 @@ namespace Sorolla.Palette
             return section;
         }
 
-        // ── SEND TO SOROLLA (SDK-owned) ───────────────────────────────────
-
-        // Returns null when there is nothing for Sorolla: a studio should never see an SDK section that
-        // only ever says "all good" - it is noise about someone else's work.
         VisualElement BuildSendToSorollaSection(List<SorollaDiagnosticRow> rows)
         {
             List<SorollaDiagnosticRow> sorollaRows = SortedForAttention(rows, SorollaRowOwner.Sorolla);
@@ -222,9 +207,6 @@ namespace Sorolla.Palette
             return section;
         }
 
-        // One rule decides BOTH the hero count and what is listed: a row that does not drive the verdict is
-        // never rendered as an issue (a red row nobody counts reads as FAILING while the hero says otherwise -
-        // DR-C4-FIXTHESE), and coverage/TO DO facts live in TEST YOUR GAME, never in FIX THESE.
         static List<SorollaDiagnosticRow> SortedForAttention(
             List<SorollaDiagnosticRow> rows, SorollaRowOwner owner)
         {
@@ -236,8 +218,6 @@ namespace Sorolla.Palette
             picked.Sort((a, b) => SeverityRank(b.Severity).CompareTo(SeverityRank(a.Severity)));
             return picked;
         }
-
-        // ── TEST YOUR GAME (session coverage as to-dos) ───────────────────
 
         VisualElement BuildTestYourGameSection()
         {
@@ -272,13 +252,10 @@ namespace Sorolla.Palette
             name.AddToClassList("sorolla-debugmenu-matrix-row-name");
             textColumn.Add(name);
 
-            // Exercised: show the cell fact. Not exercised: show the how-to-trigger hint, so a to-do row
-            // states the tester's next action instead of a bare status word.
             var detail = new Label(row.Exercised ? row.Cell : row.Hint);
             detail.AddToClassList("sorolla-debugmenu-matrix-row-detail");
             textColumn.Add(detail);
 
-            // The diagnostics model owns action applicability. This UI only renders the supplied action.
             if ((!row.Exercised || row.Action == QaActionRegistry.ResetConsent) && row.Action != null)
             {
                 var button = new Button(() => RunActionAndRefresh(row.Action)) { text = row.ActionLabel };
@@ -290,8 +267,6 @@ namespace Sorolla.Palette
             line.Add(textColumn);
             return line;
         }
-
-        // ── Footer ────────────────────────────────────────────────────────
 
         VisualElement BuildReportFooter()
         {
@@ -314,8 +289,6 @@ namespace Sorolla.Palette
             return footer;
         }
 
-        /// <summary>The one support payload this screen produces: the verdict, what needs attention, and
-        /// the full SDK state behind it. A studio sends this, not a choice between two overlapping copies.</summary>
         static string BuildCopyReportText()
         {
             var rows = new List<SorollaDiagnosticRow>(64);
@@ -365,12 +338,6 @@ namespace Sorolla.Palette
             return card;
         }
 
-        // ── Row anatomy (migrated from the deleted Issues pane) ───────────
-
-        // The generic shape for a row whose producer supplied no diagnosis. Producers are expected to supply
-        // WHY/SIGNAL/FIX (see SorollaDiagnostics.Diagnoses.cs); this is the last resort, and it routes through
-        // an affordance a studio can ALWAYS see: the footer's own Copy report button. The SEND TO SOROLLA
-        // section is absent whenever no Sorolla-owned row exists.
         const string UnknownSignal = "—";
         const string UnknownFix = "Not diagnosable from inside the app. Use \"Copy report\" at the bottom "
             + "of this screen and send it to Sorolla.";

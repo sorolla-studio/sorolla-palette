@@ -39,10 +39,6 @@ namespace Sorolla.Palette.Editor
 
                 switch (decision.Value)
                 {
-                    // Inert rows keep no findings at all: the gate does not apply here, or nothing optional
-                    // reported. They carry the model's default Pass outcome because they never voted, so
-                    // BOTH renderers are required to key off the disposition, not that outcome - see
-                    // CheckRow.StatusFor and GreenlightReportExport.ToText.
                     case ReadinessRequirement.NotApplicable:
                         row.Disposition = ReadinessDisposition.NotApplicable;
                         break;
@@ -55,8 +51,6 @@ namespace Sorolla.Palette.Editor
                         break;
                     default:
                         row.Disposition = ReadinessDisposition.Evaluated;
-                        // EVERY observation is retained, in the order the producer emitted it - the row's
-                        // outcome derives from the worst of them, and each keeps its own fix.
                         row.Findings = nothingObserved
                             ? new[] { NoObservation(check) }
                             : matches.Select(m => ToFinding(m, decision.Value)).ToArray();
@@ -79,9 +73,6 @@ namespace Sorolla.Palette.Editor
             };
         }
 
-        /// <summary>What a studio is told when a check the catalog requires produced nothing to grade -
-        /// including a check that threw before it could report. The residue is stated ("nothing was
-        /// verified"), and the action is bounded: one retry, then escalate, never an open refresh loop.</summary>
         internal const string NoResultAction =
             "Click Refresh once. If the row still has no result, use Copy Report and send it to Sorolla.";
 
@@ -95,10 +86,6 @@ namespace Sorolla.Palette.Editor
             BuildValidator.ValidationResult result, ReadinessRequirement requirement)
         {
             ReadinessOutcome outcome = ToOutcome(result.Status, requirement);
-            // A producer skip on a REQUIRED row is not a pass - but the skip message itself already names
-            // what the studio must do ("Select Android or iOS to check GameAnalytics credentials"), so that
-            // message IS the action. NoResultAction stays reserved for a genuinely absent observation: a
-            // state the studio caused must never tell them to send a report to Sorolla.
             string fix = string.IsNullOrEmpty(result.Fix) &&
                          result.Status == BuildValidator.ValidationStatus.Skipped &&
                          outcome == ReadinessOutcome.Incomplete
@@ -109,13 +96,6 @@ namespace Sorolla.Palette.Editor
                                outcome == ReadinessOutcome.Pass);
         }
 
-        /// <summary>
-        ///     Producer status graded against what the catalog asked of this row.
-        ///     Skipped is an ABSENCE of verdict, not a pass: where the row is Required it is exactly the
-        ///     "required check produced no observation" case, so it grades Incomplete rather than counting
-        ///     toward green. Where the requirement itself is Unknown (no config, unreadable manifest) only a
-        ///     proven Error survives as a failure; nothing else can be trusted as a pass.
-        /// </summary>
         static ReadinessOutcome ToOutcome(
             BuildValidator.ValidationStatus status, ReadinessRequirement requirement)
         {
@@ -147,7 +127,6 @@ namespace Sorolla.Palette.Editor
             ReadinessOutcome worst = ReadinessRow.WorstOf(considered.Select(r => r.Outcome));
             if (worst == ReadinessOutcome.Fail)
                 return ReadinessOutcome.Fail;
-            // Nothing voted at all is not a pass either.
             return integrityError || worst == ReadinessOutcome.Incomplete || considered.Count == 0
                 ? ReadinessOutcome.Incomplete
                 : worst;

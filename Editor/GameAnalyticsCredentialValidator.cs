@@ -6,19 +6,6 @@ using UnityEngine.Networking;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Validates a GameAnalytics game key/secret key pair by HMAC-signing an <c>init</c> call
-    ///     against the GA Collection API (POST /v2/{game_key}/init, Authorization =
-    ///     Base64(HMAC-SHA256(body, secret_key))). Async, non-blocking, cached until the key pair
-    ///     changes - mirrors <see cref="FacebookPlatformValidator"/>'s pattern exactly.
-    ///
-    ///     SCOPE: this probe proves the game key + secret key are a live, matched GA credential pair.
-    ///     It does NOT and CANNOT prove the active platform is registered in the GA dashboard - the
-    ///     GA collector's init/events endpoints accept any platform string with valid credentials
-    ///     (confirmed live, greenlight probe spike 2026-07-10). Never widen this probe's claimed scope;
-    ///     platform registration is not provable from here, so the passing row says so and points at the
-///     dashboard - the SDK never claims a fact it cannot observe.
-    /// </summary>
     static class GameAnalyticsCredentialValidator
     {
         internal enum ProbeState
@@ -49,16 +36,10 @@ namespace Sorolla.Palette.Editor
         const int TimeoutSeconds = 3;
         const string CollectorHost = "https://api.gameanalytics.com/v2";
 
-        // The credential pair the CURRENT result describes - Pending while its probe is in flight, settled
-        // once it lands. Mirrors FacebookPlatformValidator: the key answers "do these credentials still
-        // need a probe", the monotonic id answers "is this arriving answer still the one we are waiting
-        // for". A key pair edited away and back inside the timeout window repeats the same key, so only
-        // the newest request's id may publish.
         static ProbeResult s_lastResult = new ProbeResult(ProbeState.NotStarted, null, null, 0);
         static string s_lastRequestKey;
         static int s_lastRequestId;
 
-        /// <summary>Fired on the main thread once a probe settles, so the window can refresh Build Health.</summary>
         internal static event Action OnProbeSettled;
 
         internal static ProbeResult Current => s_lastResult;
@@ -70,11 +51,6 @@ namespace Sorolla.Palette.Editor
             _ => null,
         };
 
-        /// <summary>
-        ///     Kicks off an init probe for this game key/secret key pair if one has not already run or
-        ///     is not already in flight. No-ops otherwise; read <see cref="Current"/> for the (possibly
-        ///     still pending) result.
-        /// </summary>
         internal static void EnsureChecked(string gameKey, string secretKey)
         {
             string platform = ActivePlatformName();
@@ -107,21 +83,8 @@ namespace Sorolla.Palette.Editor
             };
         }
 
-        /// <summary>Returned by <see cref="BeginProbe"/> when the current credentials are already covered
-        /// (settled, or in flight) and no request is needed. Ids start at 1.</summary>
         internal const int NoProbeNeeded = 0;
 
-        /// <summary>
-        ///     Claims the cache for this credential pair and returns the id its probe must settle under, or
-        ///     <see cref="NoProbeNeeded"/> when the current credentials are already covered.
-        ///
-        ///     A credential change while a request is in flight STARTS the new probe instead of being
-        ///     dropped: the old guard returned early whenever anything was in flight, so newly pasted keys
-        ///     were silently discarded and the older probe settled over them - a corrected key pair kept
-        ///     reading as rejected. The active platform is deliberately NOT part of the key: the collector
-        ///     accepts any platform string on valid credentials, so switching build target cannot change
-        ///     this verdict (see the scope note above).
-        /// </summary>
         internal static int BeginProbe(string gameKey, string secretKey)
         {
             string key = $"{gameKey}|{secretKey}";
@@ -135,11 +98,6 @@ namespace Sorolla.Palette.Editor
             return s_lastRequestId;
         }
 
-        /// <summary>
-        ///     Publishes a settled probe, unless a newer request has been issued while it was in flight -
-        ///     that result answers a question the project no longer asks, and the request that replaced it
-        ///     is already Pending and will publish its own answer.
-        /// </summary>
         internal static void Settle(int requestId, ProbeResult result)
         {
             if (requestId != s_lastRequestId)
@@ -171,10 +129,6 @@ namespace Sorolla.Palette.Editor
 
             long responseCode = request.responseCode;
 
-            // Truncated for on-screen/copied-report display only (F13.6, 2026-07-21 audit) - the raw
-            // gameKey still flows into ProbeResult's cache-matching field below, unchanged. A game key
-            // isn't a secret credential by itself (the secret key never renders), but it identifies the
-            // specific GA project and doesn't need to render in full next to a "don't paste secrets" note.
             string displayKey = gameKey.Length > 8 ? gameKey.Substring(0, 8) + "…" : gameKey;
 
             if (responseCode == 401)
@@ -190,8 +144,6 @@ namespace Sorolla.Palette.Editor
                     $"GameAnalytics init request failed unexpectedly (HTTP {responseCode}). Re-run the check (Refresh) when online.", now);
             }
 
-            // Scoped to what this probe actually proved - the platform-registration reminder lives
-            // once, in the caller's Fix text (BuildValidationGameAnalyticsCredential.cs), not here too.
             return new ProbeResult(ProbeState.CredentialsValid, gameKey,
                 $"GameAnalytics credentials for {displayKey} are a live, matched pair.", now);
         }

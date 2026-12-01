@@ -7,18 +7,8 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Phase 3 (Build Health parity with the pre-build gates): profile-scoped config-flag checks
-    ///     that were previously only caught by a manual QA pass. Awareness-first: every check here is
-    ///     a Warning (or an informational Valid row), never an Error - a studio may be mid-iteration
-    ///     when these fire, and none of them are unambiguous breakage the way a missing Adjust token is.
-    /// </summary>
     public static partial class BuildValidator
     {
-        /// <summary>
-        ///     Drift hygiene, not a leak gate - runtime already forces verboseLogging off in
-        ///     non-development builds. Still worth surfacing so a stray "on" doesn't get committed.
-        /// </summary>
         static void CheckVerboseLogging(List<ValidationResult> results)
         {
             ReadinessCheck category = ReadinessChecks.VerboseLogging;
@@ -32,8 +22,6 @@ namespace Sorolla.Palette.Editor
 
             if (config.verboseLogging)
             {
-                // The Verbose Logging toggle renders in this same group, so the fix names the control
-                // rather than directing the reader somewhere else in the window.
                 results.Add(Warning(
                     category,
                     "Verbose Logging is on.\n" +
@@ -46,12 +34,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Scans Library/BuildProfiles/*.asset for m_Development: 1 plus the legacy
-        ///     EditorUserBuildSettings.development flag. Either source is enough: a stray Development
-        ///     Build flag is exactly as unwanted in a QA-pass build meant to mirror release as in a
-        ///     release build.
-        /// </summary>
         static void CheckDevelopmentBuildFlag(List<ValidationResult> results)
         {
             ReadinessCheck category = ReadinessChecks.DevelopmentBuild;
@@ -74,8 +56,6 @@ namespace Sorolla.Palette.Editor
                 return;
             }
 
-            // Which profile asset carries the flag is not something a studio acts on: the files are
-            // GUID-named and the fix is the same either way.
             results.Add(Warning(
                 category,
                 "Development Build is enabled.\n" +
@@ -83,14 +63,6 @@ namespace Sorolla.Palette.Editor
                 "Uncheck Development Build in File > Build Settings (or the active Build Profile) before a release build"));
         }
 
-        /// <summary>
-        ///     adjustSandboxMode must be off before store submission. Shown on EVERY surface, to studios too
-        ///     (2026-07-22): sandbox is switched on once, internally, to confirm events reach Adjust, and then
-        ///     goes off for good - so a sandbox-on project is almost always someone about to ship their
-        ///     attribution data into a dashboard nobody reads, not a QA build mid-iteration. It was previously
-        ///     a release-phase-only gate, which meant the only people who could see it were the people who
-        ///     already knew.
-        /// </summary>
         static void CheckAdjustSandboxMode(List<ValidationResult> results)
         {
             ReadinessCheck category = ReadinessChecks.AdjustSandboxMode;
@@ -116,12 +88,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Android target only: a release AAB/APK signed with the debug/auto keystore cannot be uploaded
-        ///     to Play Console as a production release. Marked ReleaseOnly in the catalog: the row shows in
-        ///     every window, but the build preprocessor stays quiet about it on development builds, where an
-        ///     unset release keystore is the normal state rather than news.
-        /// </summary>
         static void CheckAndroidKeystore(List<ValidationResult> results)
         {
             ReadinessCheck category = ReadinessChecks.AndroidKeystore;
@@ -147,11 +113,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Only runs when the Addressables package is installed. Missing content or link.xml means
-        ///     Addressables-loaded assets - or IL2CPP types reachable only via Addressables - can be
-        ///     absent from the built player.
-        /// </summary>
         static void CheckAddressablesContent(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             ReadinessCheck category = ReadinessChecks.AddressablesContent;
@@ -186,10 +147,6 @@ namespace Sorolla.Palette.Editor
 
         static readonly Regex SdkTagPattern = new Regex(@"#v\d+\.\d+\.\d+$");
 
-        /// <summary>
-        ///     Warns when com.sorolla.sdk in manifest.json isn't pinned to a published #vX.Y.Z tag
-        ///     (master/hash pins are irreproducible for a release build).
-        /// </summary>
         static void CheckSdkPin(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             ReadinessCheck category = ReadinessChecks.SdkPin;
@@ -213,8 +170,6 @@ namespace Sorolla.Palette.Editor
                     category,
                     $"com.sorolla.sdk is not pinned to a #vX.Y.Z tag in manifest.json (current: {sdkRef}).\n" +
                     "  master/hash pins are normal for dev/QA but make a release build irreproducible.",
-                    // Example tag kept current with package.json (F13.10, 2026-07-21 audit: was stale at
-                    // #v3.18.3 against the 4.0.0 line).
                     "Pin com.sorolla.sdk to a published tag (e.g. #v4.0.0) before a release build"));
             }
         }

@@ -108,17 +108,15 @@ namespace Sorolla.Palette
 
             _canvasObject.AddComponent<GraphicRaycaster>();
 
-            // Background
             var bgObj = new GameObject("Background");
             bgObj.transform.SetParent(_canvasObject.transform, false);
             var bgImage = bgObj.AddComponent<Image>();
             bgImage.color = new Color(0, 0, 0, 0.7f);
-            bgImage.raycastTarget = false; // overlay must NOT block game inputs
+            bgImage.raycastTarget = false;
             bgImage.rectTransform.anchorMin = Vector2.zero;
             bgImage.rectTransform.anchorMax = Vector2.one;
             bgImage.rectTransform.sizeDelta = Vector2.zero;
 
-            // Text
             var textObj = new GameObject("Text");
             textObj.transform.SetParent(_canvasObject.transform, false);
             _loadingText = textObj.AddComponent<Text>();
@@ -126,7 +124,7 @@ namespace Sorolla.Palette
             _loadingText.fontSize = 30;
             _loadingText.color = Color.white;
             _loadingText.alignment = TextAnchor.MiddleCenter;
-            _loadingText.raycastTarget = false; // overlay must NOT block game inputs
+            _loadingText.raycastTarget = false;
             _loadingText.rectTransform.anchorMin = Vector2.zero;
             _loadingText.rectTransform.anchorMax = Vector2.one;
             _loadingText.rectTransform.sizeDelta = Vector2.zero;

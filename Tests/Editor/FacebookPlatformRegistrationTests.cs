@@ -3,13 +3,6 @@ using Sorolla.Palette.Health;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     The classifier is the single owner of "does this Graph response prove the current platform is
-    ///     registered". Before 4.0.3 the Editor and the runtime adapter each carried a copy and they
-    ///     disagreed: an app-id-proven body with no supported_platforms field graded red in the Editor
-    ///     (4.0.1 trust patch) and yellow on device. Hosting the classifier in the engine-free Health
-    ///     assembly is what makes the runtime half reachable from an edit-mode test at all.
-    /// </summary>
     public class FacebookPlatformRegistrationTests
     {
         const string AppId = "123456";
@@ -17,11 +10,6 @@ namespace Sorolla.Palette.Editor.Tests
         static FacebookRegistrationResult Classify(string body, FacebookPlatform platform = FacebookPlatform.Android) =>
             FacebookPlatformRegistration.Classify(body, AppId, platform);
 
-        /// <summary>
-        ///     Graph omits supported_platforms entirely rather than returning an empty list, so absence on a
-        ///     body proven to be THIS app means zero platforms registered. This is the case the runtime
-        ///     copy graded yellow; it is red now.
-        /// </summary>
         [Test]
         public void AbsentField_WithMatchingAppId_IsNotRegistered()
         {
@@ -29,10 +17,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\"}").Verdict);
         }
 
-        /// <summary>
-        ///     Without the id proof, absence proves nothing: a 200-wrapped error, a captive portal, or a
-        ///     permission-stripped response would otherwise condemn the app on a fact never observed.
-        /// </summary>
         [Test]
         public void AbsentField_WithWrongAppId_IsUnverified()
         {
@@ -74,12 +58,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual(FacebookRegistrationVerdict.Unverified, Classify(null).Verdict);
         }
 
-        /// <summary>
-        ///     A response cut short mid-transfer is missing BYTES, not missing PLATFORMS. The parser used
-        ///     to hand back the partial object it had built, so a body truncated just before
-        ///     supported_platforms looked exactly like an id-proven app with zero platforms and graded
-        ///     red on device. Truncation must read as unproven.
-        /// </summary>
         [Test]
         public void TruncatedBody_WithMatchingAppId_IsUnverified()
         {
@@ -94,7 +72,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\",").Verdict);
         }
 
-        /// <summary>Truncation INSIDE the platforms list must not be read as a complete short list.</summary>
         [Test]
         public void TruncatedInsidePlatformList_IsUnverified()
         {
@@ -102,10 +79,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\",\"supported_platforms\":[\"ANDROID\"", FacebookPlatform.iOS).Verdict);
         }
 
-        /// <summary>
-        ///     Same truncation, asking about the platform that IS in the partial list. Still Unverified:
-        ///     the list was never proven complete, so neither answer it could give is trustworthy.
-        /// </summary>
         [Test]
         public void TruncatedInsidePlatformList_DoesNotGreenTheListedPlatform()
         {
@@ -113,7 +86,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\",\"supported_platforms\":[\"ANDROID\"").Verdict);
         }
 
-        /// <summary>A supported_platforms that is not a list proves nothing about registration.</summary>
         [Test]
         public void NonListSupportedPlatforms_IsUnverified()
         {
@@ -121,10 +93,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\",\"supported_platforms\":\"ANDROID\"}").Verdict);
         }
 
-        /// <summary>
-        ///     Graph vocabulary trap: there is no "IOS" value. A correctly-provisioned iOS app registers as
-        ///     IPHONE and/or IPAD. Comparing against "IOS" shipped once as a false "platform missing".
-        /// </summary>
         [Test]
         public void IphoneRegistersIos()
         {
@@ -162,7 +130,6 @@ namespace Sorolla.Palette.Editor.Tests
                 Classify("{\"id\":\"123456\",\"supported_platforms\":[\"iphone\"]}", FacebookPlatform.iOS).Verdict);
         }
 
-        /// <summary>The Editor's verified detail names both platforms, so the flag must track the OTHER one.</summary>
         [Test]
         public void OtherPlatformFlag_TracksTheOppositePlatform()
         {
@@ -177,7 +144,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsFalse(androidOnly.OtherPlatformRegistered);
         }
 
-        /// <summary>An app id is not required to be present when the field IS readable.</summary>
         [Test]
         public void PresentPlatformList_DoesNotNeedIdProof()
         {

@@ -4,14 +4,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette
 {
-    /// <summary>
-    ///     The single QA action registry. The on-screen debug menu renders its ordered catalog and the
-    ///     bridge exposes the same actions over <c>POST /qa/exec</c>, so both invoke the exact same code.
-    ///     Actions are parameterless delegations to existing SDK surfaces; the delegate signature accepts
-    ///     an args bag without exposing any additional action surface.
-    ///
-    ///     Actions MUST be invoked on the Unity main thread (the bridge drains exec on its Update pump).
-    /// </summary>
     internal static class QaActionRegistry
     {
         internal const string ShowRewarded = "show_rewarded";
@@ -43,14 +35,8 @@ namespace Sorolla.Palette
 
         static readonly string[] s_actionNames = BuildActionNames();
 
-        /// <summary>The complete ordered action catalog shared by the debug menu and bridge dispatcher.</summary>
         internal static IReadOnlyList<string> ActionNames => s_actionNames;
 
-        /// <summary>
-        ///     Dispatches the named action on the calling (main) thread and returns immediately
-        ///     (fire-and-ack: the snapshot is the source of truth for the outcome). Returns false with
-        ///     <paramref name="detail"/> = "unknown_action" when the name is not registered.
-        /// </summary>
         internal static bool TryInvoke(string name, IDictionary<string, object> args, out string detail)
         {
             if (!string.IsNullOrEmpty(name))
@@ -98,11 +84,6 @@ namespace Sorolla.Palette
             return actions.ToArray();
         }
 
-        // Generic SDK actions. Ad and consent actions drive SDK/MAX mechanics and are recorded via the
-        // ads/vitals diagnostics paths (they do not touch the game-integration health counters). The
-        // event-generating actions run inside a test-action scope and carry the QA tag, so they are
-        // excluded from health counters and filterable for Firebase.
-
         static void DoShowRewarded()
         {
             Palette.ShowRewardedAd(QaAdPlacement.QaRewarded,
@@ -128,11 +109,6 @@ namespace Sorolla.Palette
 
         static void DoResetConsent()
         {
-            // Google UMP's privacy options form, the same call behind open_privacy_options: the tester
-            // changes the stored answer there, so re-testing a consent scenario needs no reinstall (only
-            // iOS ATT still does). It re-opens where UMP requires privacy options (consent regions); it
-            // does not clear the stored answer. reset_consent records a distinct marker so a QA run can
-            // tell a consent re-test apart from a settings-screen privacy-options open.
             SorollaDiagnostics.RecordEventDispatch("vitals", "consent_reset_requested");
             Palette.ShowPrivacyOptions(() =>
             {

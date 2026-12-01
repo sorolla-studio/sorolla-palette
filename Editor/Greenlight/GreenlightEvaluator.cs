@@ -10,10 +10,6 @@ namespace Sorolla.Palette.Editor.Greenlight
 {
     static class GreenlightEvaluator
     {
-        /// <summary>
-        ///     The fingerprint is captured ONCE, inside the evaluator. Re-capturing it here shelled out to
-        ///     git a second time for an identical answer, on a path that runs before every build.
-        /// </summary>
         internal static ReadinessReport Evaluate(List<BuildValidator.ValidationResult> results) =>
             ReadinessEvaluator.Evaluate(CaptureContext(), results);
 

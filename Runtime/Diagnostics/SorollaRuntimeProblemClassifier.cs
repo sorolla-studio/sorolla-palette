@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette
 {
-    /// <summary>
-    /// Pure classification of Unity/runtime log entries into structured runtime-problem fields
-    /// (type, source, severity, fingerprint, formatted stack). Stateless: all storage, dedup, and
-    /// lock discipline stay in <see cref="SorollaDiagnostics"/>.
-    /// </summary>
     internal static class SorollaRuntimeProblemClassifier
     {
         internal static string FirstLine(string text)

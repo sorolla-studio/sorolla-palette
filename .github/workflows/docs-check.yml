@@ -1,25 +1,5 @@
 name: Docs Build Check
 
-# Guarantees on every push and PR:
-#   1. The public API actually EXTRACTS. Before this workflow, the shadow csproj failed to compile
-#      (UI Toolkit / uGUI references missing) so DocFX extracted zero API, yet the job stayed green
-#      because it only checked that _site/index.html existed. This workflow regenerates
-#      Documentation~/api-reference.md from the current XML doc comments and FAILS if the public
-#      types are missing - a zero/partial extraction can no longer masquerade as a pass.
-#   2. The committed api-reference.md is NOT stale: a CI regen (minus the known Unity-IAP-conditional
-#      surface, masked from both sides) must match the committed file. See the drift guard below.
-#   3. The DocFX site builds cleanly (deployed by docs-deploy.yml on master push).
-#
-# On the drift guard (step "Guard - api-reference.md is not stale"): the committed file is generated
-# by a developer whose project has com.unity.purchasing compiled, so it documents the
-# `#if UNITY_PURCHASING_INSTALLED`-gated purchasing API (Palette.AttachPurchaseTracking + a
-# TrackPurchase cross-reference). Unity.Purchasing.dll is a per-project package assembly NOT present
-# in the game-ci base image, so a CI regen omits that section - a raw byte diff would false-positive
-# every run. Tools~/api-reference-mask.awk strips that enumerable conditional set from BOTH the
-# committed file and the CI regen before diffing. Failure modes both point safe: any non-conditional
-# drift trips the diff (what we want), and a NEW purchasing-gated member trips it too (visible, so a
-# human extends the mask consciously - never a silent miss).
-
 on:
   push:
     branches: [master]
@@ -31,8 +11,6 @@ jobs:
   build:
     name: Verify api extraction + docs site
     runs-on: ubuntu-latest
-    # Forks can't use the Unity license secret. Skip on forked PRs; the
-    # maintainer still gets the check on their own push and on merge.
     if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'
     steps:
       - name: Checkout
@@ -49,22 +27,11 @@ jobs:
           dotnet tool install -g DocFxMarkdownGen
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
-      # game-ci's Unity Docker images contain the reference DLLs the shadow csproj needs.
-      # We don't run Unity - just grab the DLLs out of the image and point UNITY_PATH at them.
-      #   - Managed/UnityEngine/*.dll  : core engine + module DLLs (incl. UnityEngine.UIElementsModule,
-      #     which the UI Toolkit debug-menu overlay reached via Palette.ShowDebugger needs).
-      #   - UnityEngine.UI.dll (uGUI)  : NOT a Managed core module; it is a built-in package compiled
-      #     per-project. The debug-menu EventSystem factory (also reachable via Palette.ShowDebugger)
-      #     needs UnityEngine.EventSystems, which lives in it. The editor ships a precompiled copy
-      #     under ProjectTemplates; we locate it with `find` (the path carries a template version) and
-      #     drop it into the Managed/UnityEngine folder so $(UnityManaged) resolves it. If it cannot be
-      #     found the step FAILS LOUD rather than silently producing a zero-API extraction.
       - name: Cache Unity reference DLLs
         id: cache-unity-refs
         uses: actions/cache@v4
         with:
           path: unity-refs
-          # Bump this key when bumping the Unity version, game-ci image tag, or this DLL set.
           key: unity-managed-6000.4.0f1-base-3.2.2-ugui-v2
 
       - name: Extract Unity reference DLLs from game-ci image
@@ -78,8 +45,6 @@ jobs:
           mkdir -p "$DEST"
           docker cp "$CID:/opt/unity/Editor/Data/Managed/UnityEngine/." "$DEST/"
 
-          # Locate a precompiled uGUI assembly inside the image (path carries a template version,
-          # so resolve it dynamically) and place it next to the Managed DLLs.
           UGUI_IN_IMAGE=$(docker run --rm "$IMAGE" sh -c "find /opt/unity -name UnityEngine.UI.dll 2>/dev/null | head -1")
           if [ -z "$UGUI_IN_IMAGE" ]; then
             echo "::error::UnityEngine.UI.dll (uGUI) not found in $IMAGE. The docs shadow build needs it" \
@@ -102,10 +67,6 @@ jobs:
           DOTNET_ROLL_FORWARD: LatestMajor
         run: bash Tools~/build-docs.sh
 
-      # Zero-API guard: build-docs.sh already aborts if DocFX emits none of the allowlisted per-type
-      # markdown files, but assert the public types are present in the concatenated output too, so a
-      # partial/empty extraction can never masquerade as a passing regen. Runs on the freshly
-      # regenerated file, so it tests EXTRACTION, not just the committed artifact.
       - name: Guard - extraction produced the public API
         run: |
           set -euo pipefail
@@ -118,10 +79,6 @@ jobs:
           done
           echo "✓ extraction produced the expected public types"
 
-      # Drift guard: the regen above (Purchasing-less) must match the committed file once the known
-      # IAP-conditional surface is masked from both sides. Any other difference means a `///` comment
-      # or public signature changed without regenerating api-reference.md. build-docs.sh has already
-      # overwritten the working copy with the CI regen, so the committed file comes from git.
       - name: Guard - api-reference.md is not stale
         run: |
           set -euo pipefail

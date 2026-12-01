@@ -2,16 +2,6 @@ using NUnit.Framework;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     The vendor probe caches own their own staleness. Both validators used to return early whenever
-    ///     ANY request was in flight, so a configuration edited mid-probe was silently discarded and the
-    ///     older request settled over it - the window then graded the new app id (or the corrected GA key
-    ///     pair) by the previous one's answer, and a build blocked on it. The consumer rows used to carry a
-    ///     guard for that; these tests pin the fix where the state actually lives.
-    ///
-    ///     Each test uses its own credential values: the cache is process-wide static state, so distinct
-    ///     values are what keeps the fixtures independent of ordering.
-    /// </summary>
     [TestFixture]
     public class ProbeCacheStalenessTests
     {
@@ -35,7 +25,6 @@ namespace Sorolla.Palette.Editor.Tests
                 "A configuration change mid-flight must start its own probe.");
             Assert.AreEqual("fb-new", FacebookPlatformValidator.Current.AppId);
 
-            // The superseded request lands late with a verdict about fb-old.
             FacebookPlatformValidator.Settle(first, Probe(
                 FacebookPlatformValidator.ProbeState.PlatformMissing, "fb-old", "Android", "stale detail"));
 
@@ -51,13 +40,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual("fresh detail", FacebookPlatformValidator.Current.Detail);
         }
 
-        /// <summary>
-        ///     The reason the settle is keyed on a request id and not on the configuration: an app id or
-        ///     token typed away and back inside the 3s timeout produces the same configuration string
-        ///     twice, so a configuration-keyed settle would accept the FIRST request's slow answer as
-        ///     current. That answer was probed before the round trip and is stale evidence; the newest
-        ///     request is the one that speaks.
-        /// </summary>
         [Test]
         public void Facebook_ConfigurationFlippedBackMidFlight_StillOnlyPublishesTheNewestRequest()
         {
@@ -80,10 +62,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual("newest answer", FacebookPlatformValidator.Current.Detail);
         }
 
-        /// <summary>
-        ///     The build target is part of the Facebook configuration: one Graph response describes both
-        ///     platforms, but only the active one is graded, so a target switch invalidates the verdict.
-        /// </summary>
         [Test]
         public void Facebook_BuildTargetChangedMidFlight_ProbesAgain()
         {
@@ -109,11 +87,6 @@ namespace Sorolla.Palette.Editor.Tests
                 GameAnalyticsCredentialValidator.BeginProbe("ga-same", "secret"));
         }
 
-        /// <summary>
-        ///     The incident shape this prevents: a studio pastes a corrected secret key while the rejected
-        ///     pair is still in flight, and the 401 for the OLD pair settles over the new one - the row keeps
-        ///     saying the credentials are rejected after they were fixed.
-        /// </summary>
         [Test]
         public void GameAnalytics_SecretKeyChangedMidFlight_ProbesTheNewPairAndDropsTheOldAnswer()
         {
@@ -135,8 +108,6 @@ namespace Sorolla.Palette.Editor.Tests
                 GameAnalyticsCredentialValidator.Current.State);
         }
 
-        /// <summary>Same flip-back race as Facebook's: a typo corrected back to the original key pair
-        /// inside the timeout must not let the first request's answer win.</summary>
         [Test]
         public void GameAnalytics_CredentialsFlippedBackMidFlight_StillOnlyPublishesTheNewestRequest()
         {

@@ -9,12 +9,6 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Firebase Remote Config adapter implementation. Registered at runtime.
-    ///     Owns the fetch lifecycle: auto-fetch at init, retry with backoff and on
-    ///     app-foreground after failure, real-time updates. Reports freshness
-    ///     transitions to <see cref="RemoteConfigState" />.
-    /// </summary>
     [Preserve]
     internal class FirebaseRemoteConfigAdapterImpl : IFirebaseRemoteConfigAdapter
     {
@@ -43,9 +37,6 @@ namespace Sorolla.Palette.Adapters
         {
             if (_initRequested) return;
             _initRequested = true;
-            // Merge, don't overwrite. Palette.Initialize calls this with defaults=null, which would
-            // otherwise wipe defaults a studio set earlier via SetRemoteConfigDefaults from Awake/
-            // OnEnable (DR-93). Only touch _pendingDefaults when the caller actually supplied some.
             if (defaults != null)
             {
                 if (_pendingDefaults == null)
@@ -121,7 +112,6 @@ namespace Sorolla.Palette.Adapters
             FirebaseRemoteConfig.DefaultInstance.OnConfigUpdateListener += OnConfigUpdateReceived;
             Application.quitting += OnApplicationQuitting;
 
-            // Values activated in a previous session are already readable from disk.
             ConfigInfo info = FirebaseRemoteConfig.DefaultInstance.Info;
             if (info.FetchTime.Year > 2000)
             {
@@ -135,7 +125,6 @@ namespace Sorolla.Palette.Adapters
 
         void Fetch()
         {
-            // A backoff retry can fire after exiting play mode in the Editor.
             if (!Application.isPlaying) return;
             if (_fetching || _fetchedOnce || !_init) return;
             _fetching = true;
@@ -164,9 +153,6 @@ namespace Sorolla.Palette.Adapters
             });
         }
 
-        // Transient boot-time network failures (cellular waking up, captive wifi) previously
-        // lost the whole session to defaults: the single auto-fetch was the only attempt.
-        // Retry on a short backoff and on every app-foreground until one fetch lands.
         void ScheduleRetry()
         {
             if (!_focusHooked)
@@ -229,7 +215,6 @@ namespace Sorolla.Palette.Adapters
             }
             else
             {
-                // Notify with keys but don't activate - game decides when via ActivateAsync.
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseRemoteConfig, AdapterDiagnosticStatus.Ready,
                     "realtime_update_received", "Real-time update received");
                 RemoteConfigState.NotifyUpdateAvailable(updatedKeys.AsReadOnly());
@@ -249,7 +234,6 @@ namespace Sorolla.Palette.Adapters
 
             if (!_init)
             {
-                // Merge into the pending set applied at init (same posture as Initialize).
                 if (_pendingDefaults == null)
                     _pendingDefaults = defaults;
                 else
@@ -300,8 +284,6 @@ namespace Sorolla.Palette.Adapters
                 }
                 else
                 {
-                    // Result is false when there was nothing new to activate - don't claim
-                    // Live freshness or raise a spurious change event for a no-op.
                     if (task.Result)
                     {
                         PaletteLog.Vital($"{Tag} Config activated");
@@ -360,7 +342,6 @@ namespace Sorolla.Palette.Adapters
             try
             {
                 ConfigValue configValue = FirebaseRemoteConfig.DefaultInstance.GetValue(key);
-                // StaticValue = key unknown to Firebase (not remote, not cached, no in-app default).
                 if (configValue.Source == ValueSource.StaticValue) return false;
                 value = configValue.StringValue;
                 return true;

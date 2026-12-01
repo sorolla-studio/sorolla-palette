@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Interface for Firebase Analytics adapter implementation.
-    /// </summary>
     internal interface IFirebaseAdapter
     {
         bool IsReady { get; }
@@ -22,9 +19,6 @@ namespace Sorolla.Palette.Adapters
         void SetUserProperty(string name, string value);
     }
 
-    /// <summary>
-    ///     Interface for Firebase Core Manager implementation.
-    /// </summary>
     internal interface IFirebaseCoreManager
     {
         bool IsInitializing { get; }
@@ -33,9 +27,6 @@ namespace Sorolla.Palette.Adapters
         void Initialize(Action<bool> onReady);
     }
 
-    /// <summary>
-    ///     Firebase Analytics adapter. Delegates to implementation when available.
-    /// </summary>
     internal static class FirebaseAdapter
     {
         const string Tag = "[Palette:Firebase]";
@@ -107,10 +98,6 @@ namespace Sorolla.Palette.Adapters
         }
     }
 
-    /// <summary>
-    ///     Centralized Firebase initialization manager.
-    ///     Delegates to implementation when available.
-    /// </summary>
     internal static class FirebaseCoreManager
     {
         const string Tag = "[Palette:FirebaseCore]";

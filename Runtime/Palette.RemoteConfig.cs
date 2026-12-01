@@ -23,7 +23,6 @@ namespace Sorolla.Palette
     public static partial class Palette
     {
         const string RcTag = "[Palette:RemoteConfig]";
-        // Dev-build diagnostics: each missing/unparseable key warns once per session.
         static readonly HashSet<string> s_rcWarnedKeys = new HashSet<string>();
 
         /// <summary>
@@ -163,14 +162,11 @@ namespace Sorolla.Palette
         /// </summary>
         public static Task<bool> ActivateRemoteConfigAsync() => FirebaseRemoteConfigAdapter.ActivateAsync();
 
-        // Single resolution path shared by every getter (string and typed), so one logical key
-        // can never be served by different providers depending on the type it is read as.
         static bool TryResolve(string key, out string raw)
         {
             if (FirebaseRemoteConfigAdapter.TryGetRaw(key, out raw)) return true;
             if (GameAnalyticsAdapter.TryGetRemoteConfigValue(key, out raw)) return true;
             if (RemoteConfigState.TryGetDefault(key, out raw)) return true;
-            // Only meaningful once values are readable; before that, missing keys are expected.
             if (RemoteConfigState.Level > RemoteConfigState.LevelDefaults)
                 WarnOnce(key, "not found in remote config, GameAnalytics, or registered defaults; serving call-site default. Check for a typo or an unpublished template parameter");
             return false;

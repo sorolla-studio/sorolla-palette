@@ -1,43 +1,17 @@
-/* Runtime-safe design tokens for the UI Toolkit debug menu overlay (spike, phase 1). Values are
-   the EXACT tokens from the approved design source (the "Sorolla Vitals Mobile" mockup),
-   distilled into a design-token spec during the 2026-07 debug-menu mockup pass -
-   these supersede the earlier "seed from editor tokens.uss" placeholder colors; the editor sheet
-   is expected to converge toward these later, not the other way around. This sheet is deliberately
-   standalone: it must load and render with zero project setup, so it does not @import the editor
-   stylesheet (which lives outside any Resources folder and is not guaranteed to ship at runtime).
-   Phase 1 only wires the shell/header/tabs; row/badge/console/action tokens below are captured
-   now (verbatim from the token doc) so phase 2+ can consume them without re-deriving values. */
-
-/* NOT position:absolute here: this class is applied to UIDocument.rootVisualElement itself,
-   which UI Toolkit already stretches to fill the panel by default (100% width/height, no
-   positioned ancestor to resolve offsets against). Overriding it to absolute produced a NaN-sized
-   layout (confirmed via execute_script inspection: root resolvedStyle was NaNxNaN, hence the
-   blank screenshot during the first verification pass) - explicit 100%/flex column is the fix. */
 .sorolla-debugmenu-root {
     width: 100%;
     height: 100%;
     flex-direction: column;
-    background-color: rgb(13, 15, 19); /* shell #0d0f13 */
+    background-color: rgb(13, 15, 19);
 }
 
 .sorolla-debugmenu-header {
-    background-color: rgb(18, 21, 28); /* section header bg #141922, close enough for header band */
+    background-color: rgb(18, 21, 28);
     padding: 10px 16px 8px 16px;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(28, 34, 44); /* #1c222c neutral row border */
+    border-bottom-color: rgb(28, 34, 44);
 }
 
-/* Vertical rhythm between header blocks tightened to ~8-9px at reference scale (team-lead tier-2
-   ruling): the header was reading ~31% of screen height vs the mockup's ~22%, and stacked
-   margin-bottoms across 5 blocks (badge row / count strip / context / coverage) compounded past
-   the mockup's tighter spacing. */
-/* flex-wrap (tier-2 fix, portrait header-overlap bug): at the true 392pt-wide phone reference,
-   verdict badge + title + "Legacy console" + "Close" (4 elements - 2 more than the approved
-   mockup, which only has one close affordance; Legacy console is our own phase 2-4 scope
-   addition) don't fit one row. Without wrap the row doesn't grow taller to fit, so the title
-   label's painted text overlapped the badge instead of any element visibly overflowing -
-   found via a real portrait 1080x1920 capture. flex-wrap lets the buttons drop to their own
-   line instead of colliding with the badge/title. */
 .sorolla-debugmenu-header-row {
     flex-direction: row;
     flex-wrap: wrap;
@@ -46,7 +20,7 @@
 }
 
 .sorolla-debugmenu-title {
-    font-size: 12px; /* "Sorolla Vitals" label token: 12px */
+    font-size: 12px;
     -unity-font-style: bold;
     color: rgb(185, 195, 210);
     flex-grow: 1;
@@ -59,10 +33,10 @@
 
 .sorolla-debugmenu-close {
     min-height: 44px;
-    background-color: rgb(23, 29, 39); /* normal action bg #171d27 */
-    color: rgb(211, 218, 228); /* normal action fg #d3dae4 */
+    background-color: rgb(23, 29, 39);
+    color: rgb(211, 218, 228);
     border-width: 1px;
-    border-color: rgb(36, 45, 58); /* #242d3a */
+    border-color: rgb(36, 45, 58);
     border-radius: 6px;
     padding: 4px 12px;
     font-size: 12px;
@@ -75,9 +49,6 @@
     background-color: rgb(28, 33, 44);
 }
 
-/* Verdict badge: 9px dot + 15px/800 word, padding 7x14, radius 8, 1px border (token doc). Dot is a
-   fixed-size rounded VisualElement added alongside the label, not a unicode glyph, so it renders
-   identically across platforms. */
 .sorolla-debugmenu-badge {
     flex-direction: row;
     flex-shrink: 0;
@@ -86,7 +57,7 @@
     border-width: 1px;
     padding: 7px 14px;
     margin-right: 8px;
-    margin-bottom: 4px; /* breathing room when the row wraps at narrow widths */
+    margin-bottom: 4px;
     align-self: flex-start;
 }
 
@@ -114,9 +85,6 @@
 .sorolla-debugmenu-badge-failing .sorolla-debugmenu-badge-label { color: rgb(255, 157, 148); }
 .sorolla-debugmenu-badge-failing .sorolla-debugmenu-badge-dot { background-color: rgb(224, 88, 79); }
 
-/* Compact header chip (phase 6, spec section 11 item 1): word-only verdict, no dot, no count
-   strip - the header keeps just this + title + Close so every tab's header stays slim. Reuses the
-   badge-failing/-issues/-healthy color classes for the text color, applied to a Label directly. */
 .sorolla-debugmenu-compact-chip {
     font-size: 11px;
     -unity-font-style: bold;
@@ -132,14 +100,9 @@
 .sorolla-debugmenu-compact-chip.sorolla-debugmenu-badge-issues { color: rgb(243, 210, 122); }
 .sorolla-debugmenu-compact-chip.sorolla-debugmenu-badge-failing { color: rgb(255, 157, 148); }
 
-/* width:100% + white-space:normal (not just one or the other) - a Label with no explicit width
-   sizes to its own intrinsic (unwrapped) text width in some UITK layouts regardless of white-space,
-   so wrapping never kicks in without an explicit width to wrap against. Found live at 1920x1080
-   (context/coverage text overflowing the panel edge instead of wrapping) even after white-space
-   alone was set. */
 .sorolla-debugmenu-context-line {
     font-size: 11px;
-    color: rgb(111, 122, 138); /* header context line #6f7a8a */
+    color: rgb(111, 122, 138);
     margin-bottom: 2px;
     white-space: normal;
     width: 100%;
@@ -157,8 +120,6 @@
     color: rgb(217, 166, 54);
 }
 
-/* Severity count strip (header, spec 2.1.2). Colored counts: FAIL #ff9d94, WARN #f3d27a,
-   WAIT #9db8d2, PASS #7ee2a4; zero-count severities grey to #525c6b (PASS always colored). */
 .sorolla-debugmenu-countstrip {
     flex-direction: row;
     margin-bottom: 6px;
@@ -174,7 +135,7 @@
 .sorolla-debugmenu-count-warn { color: rgb(243, 210, 122); }
 .sorolla-debugmenu-count-wait { color: rgb(157, 184, 210); }
 .sorolla-debugmenu-count-pass { color: rgb(126, 226, 164); }
-.sorolla-debugmenu-count-zero { color: rgb(82, 92, 107); } /* #525c6b */
+.sorolla-debugmenu-count-zero { color: rgb(82, 92, 107); }
 
 .sorolla-debugmenu-healthy-toggle {
     min-height: 44px;
@@ -197,16 +158,14 @@
     flex-shrink: 0;
 }
 
-/* Tabs & accents token block: active bg #1c5b63 / fg #dffafd / border #2a7a85, radius 8 8 0 0,
-   underline #2a5a63; inactive bg #12151c / fg #7d8694 / border #1c222c. */
 .sorolla-debugmenu-tab {
     flex-grow: 1;
     flex-basis: 0;
     min-height: 44px;
-    background-color: rgb(18, 21, 28); /* #12151c */
+    background-color: rgb(18, 21, 28);
     color: rgb(185, 195, 210);
     border-width: 1px;
-    border-color: rgb(28, 34, 44); /* #1c222c */
+    border-color: rgb(28, 34, 44);
     border-top-left-radius: 8px;
     border-top-right-radius: 8px;
     border-bottom-left-radius: 0;
@@ -223,18 +182,13 @@
 
 .sorolla-debugmenu-tab.sorolla-debugmenu-tab-active,
 .sorolla-debugmenu-console-toolbar-button.sorolla-debugmenu-tab-active {
-    background-color: rgb(28, 91, 99); /* #1c5b63 */
-    color: rgb(223, 250, 253); /* #dffafd */
-    border-color: rgb(42, 122, 133); /* #2a7a85 */
+    background-color: rgb(28, 91, 99);
+    color: rgb(223, 250, 253);
+    border-color: rgb(42, 122, 133);
     border-bottom-width: 2px;
-    border-bottom-color: rgb(42, 90, 99); /* underline #2a5a63 */
+    border-bottom-color: rgb(42, 90, 99);
 }
 
-/* Tier-3 fix (Arthur, phase 6 fix round): right padding lives ONLY on .sorolla-debugmenu-issues-
-   scroll below, not here - every tab pane wraps its content in a ScrollView using that class, so
-   stacking padding-right on both this container AND the scroll (16px + 22px = 38px) is what
-   produced the overshot right margin he flagged. Left/top/bottom stay here since nothing else
-   adds to those edges. */
 .sorolla-debugmenu-content {
     flex-grow: 1;
     min-height: 0;
@@ -243,10 +197,8 @@
 
 .sorolla-debugmenu-placeholder {
     font-size: 12px;
-    color: rgb(125, 134, 148); /* #7d8694 */
+    color: rgb(125, 134, 148);
 }
-
-/* ---- Issues tab (phase 2): mockups 01/02, spec 2.2 + section 3 ---- */
 
 .sorolla-debugmenu-issues-pane,
 .sorolla-debugmenu-console-pane,
@@ -255,26 +207,15 @@
     min-height: 0;
 }
 
-/* padding-right reserves a gutter so the vertical scrollbar (drawn inside the ScrollView's own
-   box) doesn't sit on top of row text - found via visual QA against mockup 01, where row detail
-   ran under the scrollbar thumb. Punch list item 1 (Arthur, phase 6): 14px read as the scrollbar
-   riding right against row content. Tier-3 correction (Arthur, phase 6 fix round): the first fix
-   (22px HERE stacked on top of .sorolla-debugmenu-content's own 16px right padding) overshot to a
-   38px total right margin, visibly unbalanced vs the 16px left gutter. .sorolla-debugmenu-content
-   no longer contributes right padding (see above) - this 16px is now the ONLY right padding, and
-   it matches the left gutter exactly; the thumb (below) sits inside it via its own left margin. */
 .sorolla-debugmenu-issues-scroll {
     flex-grow: 1;
     min-height: 0;
     padding-right: 16px;
 }
 
-/* No default widget chrome may survive (standing rule): the default UITK vertical scroller reads
-   as an unfinished desktop-app scrollbar (thick track, arrow buttons, grey chrome). Restyled to a
-   thin token-colored thumb with no track/arrows, matching the design source's own scrollbar spec. */
 .sorolla-debugmenu-issues-scroll .unity-scroller--vertical {
     width: 8px;
-    margin-left: 8px; /* gap between row content edge and the thumb, inside the padding-right gutter */
+    margin-left: 8px;
 }
 
 .sorolla-debugmenu-issues-scroll .unity-scroller__low-button,
@@ -288,13 +229,11 @@
 }
 
 .sorolla-debugmenu-issues-scroll .unity-scroller--vertical .unity-base-slider__dragger {
-    background-color: rgb(58, 63, 72); /* #3a3f48 */
+    background-color: rgb(58, 63, 72);
     border-radius: 6px;
     width: 6px;
 }
 
-/* Row skins by severity (design-tokens.md): FAIL #1d1210/#4a2620, WARN #1c1810/#463a1c,
-   neutral (WAIT/other) #12151c/#1c222c. */
 .sorolla-debugmenu-issue-row {
     border-radius: 8px;
     border-width: 1px;
@@ -327,7 +266,6 @@
     background-color: rgba(255, 255, 255, 0.06);
 }
 
-/* Severity badge: bg/fg per design-tokens.md (FAIL/WARN/WAIT/PASS/INFO). Square radius 5px. */
 .sorolla-debugmenu-severity-badge {
     flex-shrink: 0;
     font-size: 10px;
@@ -353,10 +291,6 @@
     white-space: normal;
 }
 
-/* Ellipsis truncation needs all three of these (UITK, not one shorthand); flex-shrink + min-width:0
-   is required or a flex child never shrinks below its text's natural width and overflow/ellipsis
-   never kicks in - found via visual QA against mockup 01, where the old `flex-grow:1` alone let
-   long detail strings run under the chevron/scrollbar instead of eliding. */
 .sorolla-debugmenu-issue-detail {
     font-size: 11px;
     color: rgb(125, 134, 148);
@@ -375,8 +309,6 @@
     margin-left: 8px;
 }
 
-/* Expanded WHY/SIGNAL/FIX block (design-tokens.md "Diagnosis expansion"): 46px key column,
-   WHY #ff9d94, SIGNAL #9db8d2, FIX #7ee2a4, value text 12px/#c6cdd8. */
 .sorolla-debugmenu-diagnosis {
     padding: 4px 10px 10px 10px;
     border-top-width: 1px;
@@ -402,17 +334,15 @@
 
 .sorolla-debugmenu-diagnosis-value {
     font-size: 12px;
-    color: rgb(198, 205, 216); /* #c6cdd8 */
+    color: rgb(198, 205, 216);
     white-space: normal;
     flex-grow: 1;
     flex-shrink: 1;
 }
 
-/* ---- Empty state (Issues, zero problems) ---- */
-
 .sorolla-debugmenu-empty-card {
-    background-color: rgb(16, 25, 15); /* #10190f */
-    border-color: rgb(30, 58, 42); /* #1e3a2a */
+    background-color: rgb(16, 25, 15);
+    border-color: rgb(30, 58, 42);
     border-width: 1px;
     border-radius: 12px;
     padding: 20px 16px;
@@ -422,11 +352,11 @@
 .sorolla-debugmenu-empty-check {
     width: 40px;
     height: 40px;
-    background-color: rgb(20, 58, 36); /* #143a24 */
-    border-color: rgb(44, 107, 68); /* #2c6b44 */
+    background-color: rgb(20, 58, 36);
+    border-color: rgb(44, 107, 68);
     border-width: 1px;
     border-radius: 20px;
-    color: rgb(126, 226, 164); /* #7ee2a4 */
+    color: rgb(126, 226, 164);
     font-size: 18px;
     -unity-text-align: middle-center;
     margin-bottom: 10px;
@@ -435,12 +365,10 @@
 .sorolla-debugmenu-empty-title {
     font-size: 14px;
     -unity-font-style: bold;
-    color: rgb(207, 232, 214); /* #cfe8d6 */
+    color: rgb(207, 232, 214);
     margin-bottom: 10px;
     white-space: normal;
 }
-
-/* ---- Notes / callouts (info + warn) ---- */
 
 .sorolla-debugmenu-note {
     font-size: 11px;
@@ -452,18 +380,16 @@
 }
 
 .sorolla-debugmenu-note-info {
-    background-color: rgb(20, 25, 34); /* #141922 */
-    border-color: rgb(36, 45, 58); /* #242d3a */
-    color: rgb(154, 166, 182); /* #9aa6b6 */
+    background-color: rgb(20, 25, 34);
+    border-color: rgb(36, 45, 58);
+    color: rgb(154, 166, 182);
 }
 
 .sorolla-debugmenu-note-warn {
-    background-color: rgb(36, 29, 16); /* #241d10 */
-    border-color: rgb(90, 74, 36); /* #5a4a24 */
-    color: rgb(215, 192, 140); /* #d7c08c */
+    background-color: rgb(36, 29, 16);
+    border-color: rgb(90, 74, 36);
+    color: rgb(215, 192, 140);
 }
-
-/* ---- Buttons (Copy diagnosis / Copy problems) ---- */
 
 .sorolla-debugmenu-action-button {
     min-height: 44px;
@@ -476,35 +402,28 @@
 }
 
 .sorolla-debugmenu-action-button-primary {
-    background-color: rgb(28, 91, 99); /* #1c5b63 */
-    border-color: rgb(42, 122, 133); /* #2a7a85 */
-    color: rgb(223, 250, 253); /* #dffafd */
+    background-color: rgb(28, 91, 99);
+    border-color: rgb(42, 122, 133);
+    color: rgb(223, 250, 253);
     margin: 8px 10px;
 }
 
 .sorolla-debugmenu-action-button-ghost {
     background-color: rgba(0, 0, 0, 0);
-    border-color: rgb(42, 49, 60); /* #2a313c */
-    color: rgb(154, 165, 182); /* #9aa5b6 */
+    border-color: rgb(42, 49, 60);
+    color: rgb(154, 165, 182);
     align-self: flex-start;
 }
 
-/* ---- Report pane ---- */
-
-/* Verdict hero: the big badge + count strip, moved here from the header (spec item 1). Reuses the
-   existing badge/countstrip classes verbatim so it renders pixel-identical to the old header
-   treatment - only its container changed. */
 .sorolla-debugmenu-hero {
-    background-color: rgb(18, 21, 28); /* #12151c, matches header band */
+    background-color: rgb(18, 21, 28);
     border-width: 1px;
-    border-color: rgb(28, 34, 44); /* #1c222c */
+    border-color: rgb(28, 34, 44);
     border-radius: 10px;
     padding: 12px 14px 8px 14px;
     margin-bottom: 12px;
 }
 
-/* Tier-3 addition: badge on the left, Copy status ghost-button filling the dead space on the
-   right - wraps at narrow widths like the header's own title row. */
 .sorolla-debugmenu-hero-top-row {
     flex-direction: row;
     flex-wrap: wrap;
@@ -514,17 +433,15 @@
 
 .sorolla-debugmenu-verdict-meaning {
     font-size: 11px;
-    color: rgb(125, 134, 148); /* #7d8694 */
+    color: rgb(125, 134, 148);
     white-space: normal;
     margin-top: 4px;
 }
 
-/* Coverage matrix card (spec item 3): a plain rows-in-a-card layout, not the collapsible-section
-   chrome the old grouped list used - this card never collapses. */
 .sorolla-debugmenu-matrix-card {
-    background-color: rgb(18, 21, 28); /* #12151c */
+    background-color: rgb(18, 21, 28);
     border-width: 1px;
-    border-color: rgb(28, 34, 44); /* #1c222c */
+    border-color: rgb(28, 34, 44);
     border-radius: 10px;
     padding: 12px 12px 6px 12px;
     margin-bottom: 12px;
@@ -545,18 +462,16 @@
 .sorolla-debugmenu-matrix-row-name {
     font-size: 12px;
     -unity-font-style: bold;
-    color: rgb(211, 218, 228); /* #d3dae4 */
+    color: rgb(211, 218, 228);
     white-space: normal;
 }
 
 .sorolla-debugmenu-matrix-row-detail {
     font-size: 11px;
-    color: rgb(125, 134, 148); /* #7d8694 */
+    color: rgb(125, 134, 148);
     white-space: normal;
     margin-top: 2px;
 }
-
-/* ---- Console tab (phase 3): mockup 04, spec 2.4 ---- */
 
 .sorolla-debugmenu-console-toolbar {
     flex-shrink: 0;
@@ -566,7 +481,7 @@
 
 .sorolla-debugmenu-console-summary {
     font-size: 11px;
-    color: rgb(125, 134, 148); /* #7d8694 */
+    color: rgb(125, 134, 148);
     white-space: normal;
     margin-bottom: 4px;
 }
@@ -597,8 +512,6 @@
     margin-right: 4px;
 }
 
-/* No default widget chrome: strip the built-in Toggle checkbox texture, use a small token-colored
-   box instead - same standing rule the Issues scrollbar restyle follows. */
 .sorolla-debugmenu-console-toggle .unity-toggle__checkmark {
     width: 12px;
     height: 12px;
@@ -609,16 +522,16 @@
 }
 
 .sorolla-debugmenu-console-toggle > .unity-toggle__input:checked .unity-toggle__checkmark {
-    background-color: rgb(28, 91, 99); /* #1c5b63 */
-    border-color: rgb(42, 122, 133); /* #2a7a85 */
+    background-color: rgb(28, 91, 99);
+    border-color: rgb(42, 122, 133);
 }
 
 .sorolla-debugmenu-console-toolbar-button {
     min-height: 44px;
-    background-color: rgb(26, 33, 44); /* #1a212c */
-    color: rgb(185, 195, 210); /* #b9c3d2 */
+    background-color: rgb(26, 33, 44);
+    color: rgb(185, 195, 210);
     border-width: 1px;
-    border-color: rgb(36, 45, 58); /* #242d3a */
+    border-color: rgb(36, 45, 58);
     border-radius: 7px;
     padding: 5px 12px;
     font-size: 11px;
@@ -631,8 +544,8 @@
 .sorolla-debugmenu-console-row {
     border-radius: 8px;
     border-width: 1px;
-    background-color: rgb(18, 21, 28); /* neutral row #12151c */
-    border-color: rgb(28, 34, 44); /* #1c222c */
+    background-color: rgb(18, 21, 28);
+    border-color: rgb(28, 34, 44);
     margin-bottom: 6px;
     overflow: hidden;
 }
@@ -647,7 +560,7 @@
 .sorolla-debugmenu-console-row-title {
     font-size: 12.5px;
     -unity-font-style: bold;
-    color: rgb(211, 218, 228); /* mono per token doc; no bundled mono font asset yet, default font */
+    color: rgb(211, 218, 228);
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
@@ -664,7 +577,6 @@
     border-top-color: rgba(255, 255, 255, 0.06);
 }
 
-/* Stacked keys and values leave the full phone width for messages and stack traces. */
 .sorolla-debugmenu-console-payload-line {
     background-color: rgb(14, 18, 25);
     border-radius: 4px;
@@ -681,27 +593,22 @@
 
 .sorolla-debugmenu-console-payload-value {
     font-size: 11px;
-    color: rgb(205, 213, 224); /* #cdd5e0 */
+    color: rgb(205, 213, 224);
     white-space: normal;
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
 }
 
-/* ---- Actions tab (phase 4): mockup 05, spec 2.5 ---- */
-
-/* Section-title / action-group accent token: #4fd0dd, 12px/800 (design-tokens.md "Tabs & accents"). */
 .sorolla-debugmenu-action-group-title {
     font-size: 12px;
     -unity-font-style: bold;
-    color: rgb(79, 208, 221); /* #4fd0dd */
+    color: rgb(79, 208, 221);
     letter-spacing: 0.4px;
     margin-top: 10px;
     margin-bottom: 6px;
 }
 
-/* Action button/card tokens (design-tokens.md "Actions"): min-height 48px, radius 9, label 13px/700
-   + sub 11px. Primary/Normal/Disabled skins below. */
 .sorolla-debugmenu-action-card {
     flex-direction: row;
     align-items: center;
@@ -738,22 +645,22 @@
 }
 
 .sorolla-debugmenu-action-card-primary {
-    background-color: rgb(28, 91, 99); /* #1c5b63 */
-    border-color: rgb(42, 122, 133); /* #2a7a85 */
+    background-color: rgb(28, 91, 99);
+    border-color: rgb(42, 122, 133);
 }
 
-.sorolla-debugmenu-action-card-primary .sorolla-debugmenu-action-card-label { color: rgb(223, 250, 253); } /* #dffafd */
-.sorolla-debugmenu-action-card-primary .sorolla-debugmenu-action-card-sub { color: rgb(159, 212, 218); } /* #9fd4da */
+.sorolla-debugmenu-action-card-primary .sorolla-debugmenu-action-card-label { color: rgb(223, 250, 253); }
+.sorolla-debugmenu-action-card-primary .sorolla-debugmenu-action-card-sub { color: rgb(159, 212, 218); }
 .sorolla-debugmenu-action-card-primary .sorolla-debugmenu-action-card-arrow { color: rgb(159, 212, 218); }
 
 .sorolla-debugmenu-action-card-normal {
-    background-color: rgb(23, 29, 39); /* #171d27 */
-    border-color: rgb(36, 45, 58); /* #242d3a */
+    background-color: rgb(23, 29, 39);
+    border-color: rgb(36, 45, 58);
 }
 
-.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-label { color: rgb(211, 218, 228); } /* #d3dae4 */
-.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-sub { color: rgb(125, 134, 148); } /* #7d8694 */
-.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-arrow { color: rgb(106, 116, 132); } /* #6a7484 */
+.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-label { color: rgb(211, 218, 228); }
+.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-sub { color: rgb(125, 134, 148); }
+.sorolla-debugmenu-action-card-normal .sorolla-debugmenu-action-card-arrow { color: rgb(106, 116, 132); }
 
 .sorolla-debugmenu-action-card:hover,
 .sorolla-debugmenu-action-card:focus,

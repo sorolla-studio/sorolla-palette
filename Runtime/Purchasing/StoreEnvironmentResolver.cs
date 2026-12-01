@@ -5,23 +5,12 @@ using Sorolla.Palette.Adapters;
 
 namespace Sorolla.Palette.Purchasing
 {
-    /// <summary>
-    ///     Decodes and normalizes the client-observed store environment (production/sandbox/xcode)
-    ///     for a purchase. Pure functions, no dependency on Unity IAP types.
-    /// </summary>
     internal static class StoreEnvironmentResolver
     {
         const string Tag = "[Palette:StoreEnvironmentResolver]";
 
         [Serializable] class JwsEnvironmentClaim { public string environment; }
 
-        /// <summary>
-        ///     Apple's jwsRepresentation is a JWS compact token (header.payload.signature, base64url).
-        ///     The decoded payload JSON carries an `environment` claim: "Production"|"Sandbox"|"Xcode"
-        ///     (App Store Server API environment field). This is a client-observed label only: we do
-        ///     not verify the signature here, and canonical revenue still needs server-side / Adjust
-        ///     verification. Returns a bounded lower-case value, or null if absent/undecodable.
-        /// </summary>
         public static string DecodeJwsEnvironment(string jws)
         {
             if (string.IsNullOrEmpty(jws)) return null;

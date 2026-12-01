@@ -8,30 +8,9 @@ using UnityEngine;
 
 namespace Sorolla.Palette
 {
-    /// <summary>
-    ///     QA-only loopback HTTP bridge. Serves <c>GET /qa/snapshot</c> (structured SDK state) so a
-    ///     QA agent asserts on JSON instead of grepping device logs. Reached over a USB
-    ///     forward (<c>adb forward</c> / usbmux). Binds 127.0.0.1 only, never 0.0.0.0, so it never
-    ///     trips the iOS Local Network prompt and is not reachable off-device.
-    ///
-    ///     Trusted-studio support surface: compiled into ALL builds and auto-started in Editor,
-    ///     development, and release builds. Both endpoints are passwordless. The loopback bind blocks direct
-    ///     LAN access, but device loopback is device-global: another app/process on the device can connect; a
-    ///     host computer needs USB forwarding. Treat snapshot output as potentially readable and do not widen
-    ///     it. A shared PIN for mutating <c>/qa/exec</c> may be added later (see <see cref="HandleRequest"/>);
-    ///     none exists today.
-    ///
-    ///     Threading: HttpListener callbacks run on worker threads. They validate and read the bounded
-    ///     transport request, then enqueue a parsed request. Unity/SDK reads and action dispatch happen on
-    ///     the main thread in <see cref="Update"/>.
-    /// </summary>
     internal sealed class QaBridgeServer : MonoBehaviour
     {
         internal const int Port = 8765;
-        // Both loopback prefixes are registered so the agent/studios can curl either host: HttpListener
-        // rejects a request whose Host header does not match a prefix ("127.0.0.1" alone returns 400 to
-        // `curl localhost:8765`, the documented command). "localhost" resolves to the loopback adapter,
-        // so this stays loopback-only - it never binds 0.0.0.0 and never trips the iOS Local Network prompt.
         const string LoopbackPrefix = "http://127.0.0.1:8765/";
         const string LocalhostPrefix = "http://localhost:8765/";
         const int MaxRequestsPerFrame = 4;
@@ -45,7 +24,6 @@ namespace Sorolla.Palette
         HttpListener _listener;
         volatile bool _running;
 
-        /// <summary>True while the listener is bound and accepting (the snapshot's <c>armed</c> field).</summary>
         internal static bool IsArmed => s_instance != null && s_instance._running;
 
         internal static void Ensure(GameObject host)
@@ -57,14 +35,12 @@ namespace Sorolla.Palette
                 s_instance = host.AddComponent<QaBridgeServer>();
         }
 
-        /// <summary>Binds the port and starts accepting. Idempotent recovery path for the diagnostics console.</summary>
         internal static void Arm()
         {
             if (s_instance == null) return;
             s_instance.StartServer();
         }
 
-        /// <summary>Stops accepting and releases the port.</summary>
         internal static void Disarm()
         {
             if (s_instance == null) return;
@@ -81,8 +57,6 @@ namespace Sorolla.Palette
 
             s_instance = this;
 
-            // The bridge owns its diagnostics plumbing so it works without the on-screen console:
-            // capture Palette log markers and route C# exceptions into the runtime-problems snapshot.
             SorollaDiagnostics.EnsureLogBridge();
             SorollaDiagnostics.InstallUnityLogSink();
 
@@ -111,8 +85,6 @@ namespace Sorolla.Palette
             }
             catch (Exception e)
             {
-                // Bind failure (port in use, platform restriction) must never crash the game over QA
-                // plumbing. Log one line and let the console retry/restart path recover if possible.
                 _running = false;
                 SafeCloseListener();
                 PaletteLog.Vital($"[Palette:QaBridge] Could not bind {LoopbackPrefix}: {e.Message}");
@@ -139,12 +111,10 @@ namespace Sorolla.Palette
         {
             if (_listener == null) return;
             try { _listener.Close(); }
-            catch { /* already disposed */ }
+            catch { }
             _listener = null;
         }
 
-        // Worker thread: accept the next request, immediately queue the following accept, and hand the
-        // context to the main thread. No Unity/SDK calls here.
         void OnContext(IAsyncResult ar)
         {
             HttpListener listener = _listener;
@@ -157,7 +127,7 @@ namespace Sorolla.Palette
             }
             catch
             {
-                return; // listener stopped/disposed mid-accept
+                return;
             }
 
             try
@@ -167,11 +137,8 @@ namespace Sorolla.Palette
             }
             catch
             {
-                // listener stopped between EndGetContext and the next accept
             }
 
-            // Re-check after the StopServer drain window: if teardown already ran, this context would
-            // otherwise be enqueued and never drained (Update early-returns once !_running). Abort it.
             if (!_running)
             {
                 TryAbort(ctx);
@@ -204,8 +171,6 @@ namespace Sorolla.Palette
         {
             if (!_running) return;
 
-            // Drive the diagnostics identifier-refresh poll from the bridge's own runner so the
-            // snapshot stays current even when the on-screen console is closed.
             SorollaDiagnostics.UpdatePolling();
 
             for (int i = 0; i < MaxRequestsPerFrame && _pending.TryDequeue(out PendingRequest request); i++)
@@ -215,7 +180,6 @@ namespace Sorolla.Palette
             }
         }
 
-        // Main thread: safe to read Unity/SDK state and write the response.
         void HandleRequest(PendingRequest request)
         {
             HttpListenerContext ctx = request.Context;
@@ -230,18 +194,12 @@ namespace Sorolla.Palette
                     return;
                 }
 
-                // No auth gate by design: reads are reachable from another
-                // app/process on the device, or from a host after USB forwarding. Do not re-add a per-request
-                // password here.
                 if (path == "/qa/snapshot" && method == "GET")
                 {
                     WriteJson(ctx, 200, QaSnapshot.Build());
                     return;
                 }
 
-                // Mutating surface. Reads above are deliberately open; if the accepted mutation risk of an
-                // open /qa/exec ever needs closing, a single shared PIN check goes HERE (one rule, not a
-                // per-game secret). No such PIN exists today - exec is open like the reads.
                 if (path == "/qa/exec" && method == "POST")
                 {
                     HandleExec(ctx, request.Body);
@@ -260,8 +218,6 @@ namespace Sorolla.Palette
         static bool IsQaPath(string path) =>
             path == "/qa" || path.StartsWith("/qa/", StringComparison.Ordinal);
 
-        // Fire-and-ack: parse the action, dispatch it on the main thread, reply immediately. The snapshot
-        // is the single source of truth for the outcome (no blocking, no completion sources, no timeout).
         void HandleExec(HttpListenerContext ctx, string body)
         {
             string action;
@@ -276,9 +232,6 @@ namespace Sorolla.Palette
                 return;
             }
 
-            // Receipt for every exec, accepted or refused. Without it a bridge-triggered ad or consent reset
-            // is only attributable from the NEXT snapshot's test_* counters, which makes an agent action and a
-            // human action look identical in the console stream while both are in flight.
             bool ok = QaActionRegistry.TryInvoke(action, null, out string detail);
             PaletteLog.Vital($"[Palette:QaBridge] exec '{action ?? "(none)"}' -> {(ok ? "accepted" : $"refused ({detail})")}.");
 
@@ -338,10 +291,6 @@ namespace Sorolla.Palette
             }
         }
 
-        // The loopback bind already gates the bridge (passwordless by design); this only bounds what the exec parser will read.
-        // An undeclared length (chunked transfer-encoding) is refused with 411 so it is not conflated with
-        // an oversized body; a declared length over the cap is refused with 413. Returns true (and has
-        // already written the response) when the request was rejected.
         static bool TryRejectBody(HttpListenerContext ctx)
         {
             HttpListenerRequest request = ctx.Request;
@@ -391,11 +340,9 @@ namespace Sorolla.Palette
         static void TryAbort(HttpListenerContext ctx)
         {
             try { ctx.Response.Abort(); }
-            catch { /* connection already gone */ }
+            catch { }
         }
 
-        // POST /qa/exec body shape. args is intentionally not deserialized: the generic
-        // actions are parameterless, and JsonUtility ignores the unparsed "args" object.
         [Serializable]
         sealed class ExecRequest
         {

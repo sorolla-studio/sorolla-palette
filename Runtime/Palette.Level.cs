@@ -20,8 +20,6 @@ namespace Sorolla.Palette
             static readonly Dictionary<(int? world, int level), float> s_startTimes
                 = new Dictionary<(int? world, int level), float>();
 
-            // Cap on concurrently-tracked level start times. A real game has ~1 level in flight;
-            // this only bounds the leak from levels Started but never Completed/Failed (B-18).
             const int MaxTrackedStartTimes = 64;
 
             /// <summary>Mark the start of a level. Fires level_start (Firebase) and records start time for auto-duration.</summary>
@@ -30,21 +28,11 @@ namespace Sorolla.Palette
             {
                 WarnIfNegative("Start", level, world);
 
-                // Bound the in-flight start-time map: a level Started but never Completed/Failed
-                // (player quit to menu, app backgrounded) would otherwise leak its entry forever.
-                // Past a generous cap, drop the oldest tracked start (smallest timestamp) (B-18).
                 if (s_startTimes.Count >= MaxTrackedStartTimes && !s_startTimes.ContainsKey((world, level)))
                     EvictOldestStartTime();
 
-                // Capture timestamp synchronously so duration reflects player wall-time,
-                // not whenever the event flushes after consent resolves.
                 s_startTimes[(world, level)] = Time.realtimeSinceStartup;
 
-                // Snapshot the caller's dict on the pre-consent queued path (DR-145 residual): the
-                // closure runs later, after consent resolves, so a caller that mutates or reuses
-                // the same dict before the flush would otherwise rewrite the dispatched values.
-                // Matches TrackEvent/Economy, which already snapshot at enqueue (B-13). Only the queued
-                // path needs it - when initialized, QueueOrExecute runs synchronously (no mutate window).
                 Dictionary<string, object> snapshot = extraParams;
                 if (extraParams != null && !IsInitialized)
                     snapshot = new Dictionary<string, object>(extraParams);
@@ -74,16 +62,12 @@ namespace Sorolla.Palette
                     s_startTimes.Remove(key);
                 }
 
-                // Snapshot on the queued path (DR-145 residual) - see Start for rationale.
                 Dictionary<string, object> snapshot = extraParams;
                 if (extraParams != null && !IsInitialized)
                     snapshot = new Dictionary<string, object>(extraParams);
                 QueueOrExecute(() => Emit(success ? "complete" : "fail", level, world, score, duration, snapshot));
             }
 
-            // level/world == 0 are valid (0-indexed schemes). Negatives are almost always
-            // uninitialized ints or off-by-one bugs — warn loud but ship as-is so the bad
-            // data stays visible in dashboards instead of being merged into bucket 0.
             static void WarnIfNegative(string verb, int level, int? world)
             {
                 if (level < 0)
@@ -92,8 +76,6 @@ namespace Sorolla.Palette
                     PaletteLog.Warning($"{Tag} Level.{verb}: world={world.Value} is negative; event passed through. Check for uninitialized int or off-by-one.");
             }
 
-            // Remove the oldest in-flight start time (smallest realtime timestamp). Only called when
-            // the tracked-start cap is exceeded, so the per-call enumeration cost is not a hot path.
             static void EvictOldestStartTime()
             {
                 (int? world, int level) oldestKey = default;

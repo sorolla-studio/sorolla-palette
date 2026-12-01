@@ -3,11 +3,6 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Fans MAX ad-revenue impressions out to Adjust/Firebase. Kept separate from
-    ///     MaxAdapterImpl so the MAX bridge only ever talks to the MAX SDK; this is the one place
-    ///     that decides which other vendors receive ad-revenue telemetry and in what shape.
-    /// </summary>
     [Preserve]
     static class MaxAdRevenueRelay
     {
@@ -15,8 +10,6 @@ namespace Sorolla.Palette.Adapters
         [Preserve]
         internal static void Register()
         {
-            // RuntimeInitializeOnLoadMethod runs on every Editor play session even when domain reload
-            // is disabled; static events can survive that boundary, so de-dupe before subscribing.
             MaxAdapter.OnAdRevenueTracked -= OnAdRevenueTracked;
             MaxAdapter.OnAdRevenueTracked += OnAdRevenueTracked;
         }

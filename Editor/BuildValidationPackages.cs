@@ -6,9 +6,6 @@ namespace Sorolla.Palette.Editor
 {
     public static partial class BuildValidator
     {
-        /// <summary>
-        ///     Check that all required SDKs for the current mode are installed.
-        /// </summary>
         static void CheckRequiredSdks(List<ValidationResult> results)
         {
             if (!SorollaSettings.IsConfigured)
@@ -31,10 +28,6 @@ namespace Sorolla.Palette.Editor
                     ReadinessChecks.RequiredSdks,
                     $"Missing required SDKs for {modeName} mode:\n" +
                     $"  {string.Join(", ", missing)}",
-                    // Refresh is the REAL repair here, not a loop: it runs ResolveRequiredPackages, which
-                    // installs exactly the required set. The vendor group headers deliberately show no
-                    // Install button for an auto-installed SDK, so naming one would send the studio to a
-                    // control that is not there. Resolution is asynchronous, hence the second clause.
                     "Click Refresh to auto-install missing SDKs; if the row survives a completed resolve, " +
                     "read the Package Manager error in the Console and check Packages/manifest.json"));
             }
@@ -45,10 +38,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Check for version mismatches between SdkRegistry and manifest.
-        ///     Only warns if manifest version is OLDER than expected (newer is fine).
-        /// </summary>
         static void CheckVersionMismatches(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             bool hasIssues = false;
@@ -56,30 +45,27 @@ namespace Sorolla.Palette.Editor
             foreach (SdkInfo sdk in SdkRegistry.All.Values)
             {
                 if (!dependencies.TryGetValue(sdk.PackageId, out object manifestValue))
-                    continue; // Not installed, checked elsewhere
+                    continue;
 
                 string manifestVersion = manifestValue?.ToString() ?? "";
                 string expectedVersion = sdk.DependencyValue;
 
                 if (string.IsNullOrEmpty(expectedVersion))
-                    continue; // Git URL or no version
+                    continue;
 
-                // Skip if versions match exactly
                 if (manifestVersion == expectedVersion)
                     continue;
 
-                // For Git URLs, compare tags
                 if (manifestVersion.Contains("#") && expectedVersion.Contains("#"))
                 {
                     string manifestTag = manifestVersion.Split('#').LastOrDefault();
                     string expectedTag = expectedVersion.Split('#').LastOrDefault();
 
                     if (manifestTag == expectedTag)
-                        continue; // Tags match
+                        continue;
 
-                    // Compare Git URL tags as versions
                     if (CompareVersions(manifestTag, expectedTag) >= 0)
-                        continue; // Manifest tag is newer or equal
+                        continue;
 
                     hasIssues = true;
                     results.Add(Warning(
@@ -89,7 +75,6 @@ namespace Sorolla.Palette.Editor
                     continue;
                 }
 
-                // Compare semantic versions - only warn if manifest is OLDER
                 if (CompareVersions(manifestVersion, expectedVersion) < 0)
                 {
                     hasIssues = true;
@@ -100,15 +85,10 @@ namespace Sorolla.Palette.Editor
                 }
             }
 
-            // Add valid result if no issues found
             if (!hasIssues)
                 results.Add(Valid(ReadinessChecks.VersionMismatches, "All SDK versions OK"));
         }
 
-        /// <summary>
-        ///     Compare two version strings. Returns:
-        ///     -1 if v1 &lt; v2, 0 if equal, 1 if v1 &gt; v2
-        /// </summary>
         static int CompareVersions(string v1, string v2)
         {
             if (v1 == v2) return 0;
@@ -134,22 +114,16 @@ namespace Sorolla.Palette.Editor
             }
             catch
             {
-                // Fallback to string comparison
                 return string.Compare(v1, v2, StringComparison.Ordinal);
             }
         }
 
-        /// <summary>
-        ///     Check mode consistency - verify installed SDKs match current mode
-        /// </summary>
         static void CheckModeConsistency(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             bool hasIssues = false;
 
             if (!SorollaSettings.IsConfigured)
             {
-                // Fix hint no longer tells you to open the window you're already inside (F6, 2026-07-21
-                // audit) - points at the mode switch control in this same window's hero header instead.
                 results.Add(Warning(
                     ReadinessChecks.ModeConsistency,
                     "No SDK mode configured.",
@@ -164,7 +138,6 @@ namespace Sorolla.Palette.Editor
             {
                 bool isInstalled = dependencies.ContainsKey(sdk.PackageId);
 
-                // Check PrototypeOnly SDKs in Full mode
                 if (sdk.Requirement == SdkRequirement.PrototypeOnly && !isPrototype && isInstalled)
                 {
                     hasIssues = true;
@@ -174,7 +147,6 @@ namespace Sorolla.Palette.Editor
                         "Switch to Prototype mode or remove the SDK"));
                 }
 
-                // Check FullOnly SDKs missing in Full mode
                 if (sdk.Requirement == SdkRequirement.FullOnly && !isPrototype && !isInstalled)
                 {
                     hasIssues = true;
@@ -184,7 +156,6 @@ namespace Sorolla.Palette.Editor
                         "Install the SDK or switch to Prototype mode"));
                 }
 
-                // Check FullOnly SDKs in Prototype mode
                 if (sdk.Requirement == SdkRequirement.FullOnly && isPrototype && isInstalled)
                 {
                     hasIssues = true;
@@ -199,16 +170,12 @@ namespace Sorolla.Palette.Editor
                 results.Add(Valid(ReadinessChecks.ModeConsistency, $"No mode-mismatched SDKs installed ({modeName} mode)"));
         }
 
-        /// <summary>
-        ///     Check that required scoped registries are configured
-        /// </summary>
         static void CheckScopedRegistries(List<ValidationResult> results,
             Dictionary<string, object> dependencies,
             List<object> registries)
         {
             bool hasIssues = false;
 
-            // Build list of all scopes in registries
             var configuredScopes = new HashSet<string>();
             foreach (object reg in registries)
             {
@@ -221,24 +188,17 @@ namespace Sorolla.Palette.Editor
                 }
             }
 
-            // Check each installed SDK has required scope
             foreach (SdkInfo sdk in SdkRegistry.All.Values)
             {
                 if (string.IsNullOrEmpty(sdk.Scope))
-                    continue; // No scope needed (Unity registry or Git URL)
+                    continue;
 
                 if (!dependencies.ContainsKey(sdk.PackageId))
-                    continue; // Not installed
+                    continue;
 
                 if (!configuredScopes.Contains(sdk.Scope))
                 {
                     hasIssues = true;
-                    // The registry repair covers every INSTALLED package now, not just the required ones -
-                    // but it runs on the editor path only (the pre-build hook deliberately starts no
-                    // package work mid-build), so the residue is stated as "survives a Refresh" rather than
-                    // "already ran this pass". There is no registry UI in this window at all (F6,
-                    // 2026-07-21 audit) - scopedRegistries lives only in Packages/manifest.json, so the
-                    // manual action names that file.
                     results.Add(Error(
                         ReadinessChecks.ScopedRegistries,
                         $"Missing scoped registry for {sdk.Name}\n" +

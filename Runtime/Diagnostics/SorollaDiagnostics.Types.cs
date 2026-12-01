@@ -74,17 +74,11 @@ namespace Sorolla.Palette
         Observed,
     }
 
-    /// <summary>What Adjust answered when the SDK asked it to verify a tracked purchase.</summary>
     internal enum PurchaseVerificationState
     {
-        /// <summary>No answer yet: nothing was attempted, or nothing came back. Not tested, never an error.</summary>
         NotObserved,
-        /// <summary>Adjust verified the purchase.</summary>
         Verified,
-        /// <summary>The purchase belongs to the other Adjust environment (sandbox vs production). Proves the
-        /// call round-tripped; does not prove the purchase.</summary>
         EnvironmentMismatch,
-        /// <summary>Adjust answered with a failure or an unknown status: an integration issue with a fix.</summary>
         Failed,
     }
 
@@ -96,11 +90,6 @@ namespace Sorolla.Palette
         public readonly string Detail;
         public readonly SorollaDiagnosticKind Kind;
 
-        // Phase 5 (message content pass, spec sections 3/8/10): optional structured three-part
-        // diagnosis. Additive - null on every row that predates this pass or whose row-producing
-        // site genuinely cannot know more than the free-text Detail (see SorollaDiagnostics.
-        // Diagnoses.cs for which classes are wired vs still fallback, and why). Public API
-        // (Palette.*) is untouched; this struct is internal.
         public readonly string Why;
         public readonly string Signal;
         public readonly string Fix;

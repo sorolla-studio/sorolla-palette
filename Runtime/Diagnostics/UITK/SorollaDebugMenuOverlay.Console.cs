@@ -5,8 +5,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette
 {
-    // The Console tab renders the diagnostics event ring and runtime-problem list directly. It keeps
-    // the legacy ordering, filters, copy/clear controls, expansion details, and scrolling behavior.
     internal sealed partial class SorollaDebugMenuOverlay
     {
         enum ConsoleFilter

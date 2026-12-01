@@ -3,10 +3,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>
-    /// Tinted banner with a colored left accent bar, title, body, and an optional inline action
-    /// button - the "callout banners with inline actions" from PLAN.md's mockup direction.
-    /// </summary>
     static class CalloutCard
     {
         internal enum Severity

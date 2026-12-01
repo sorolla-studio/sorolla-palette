@@ -6,11 +6,6 @@ using Sorolla.Palette.Editor.UI;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     Regressions for the 4.0.1 trust patch: each of these configurations used to read as a
-    ///     non-failure while the integration was provably broken - plus the inverse defect, a row that
-    ///     produced no verdict at all on a project that was fine.
-    /// </summary>
     [TestFixture]
     public class VendorFalseGreenTests
     {
@@ -43,11 +38,6 @@ namespace Sorolla.Palette.Editor.Tests
                 BuildValidator.GradeFacebookPlatform(true, probe.State, probe.Detail).Status);
         }
 
-        /// <summary>
-        ///     Field absence only means "zero platforms" on a body proven to be THIS app's object. These
-        ///     three 200s are not that, and grading them as zero-platform would fail the report on a fact
-        ///     never observed.
-        /// </summary>
         [TestCase("{\"error\":{\"message\":\"Invalid OAuth access token\",\"code\":190}}", TestName = "GraphErrorWrappedIn200")]
         [TestCase("{\"status\":\"ok\"}", TestName = "CaptivePortalBody")]
         [TestCase("{\"id\":\"999999\"}", TestName = "DifferentAppObject")]
@@ -107,17 +97,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.That(result.Fix, Does.Contain("graph.facebook.com"));
         }
 
-        /// <summary>
-        ///     A credential pair the Graph API rejects is an Error, and the row names WHICH of the three
-        ///     causes Graph collapsed under errorCode 190 plus the asset holding the wrong value. The
-        ///     deleted-app case is a recorded field incident: a Facebook app was deleted from the developer
-        ///     console while its dead app id stayed referenced in MAX's FAN mediation and Adjust's Facebook
-        ///     integration (Documentation~/dashboards/applovin-max.md). The probe sees the app
-        ///     object's deletion, which is exactly the half of that incident Palette can observe.
-        ///
-        ///     This is the EDITOR row's severity. FacebookProbeFailureTests covers the runtime adapter's own
-        ///     message builder for the same three causes; the two surfaces have separate producers.
-        /// </summary>
         [TestCase("Error validating application. Application has been deleted.",
             "has been deleted", TestName = "DeletedApp")]
         [TestCase("Invalid OAuth access token signature.",
@@ -140,11 +119,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.That(result.Fix, Does.Contain("FacebookSettings.asset"));
         }
 
-        /// <summary>
-        ///     ...and a non-200 with no credential cause in it is the vendor being down, not the studio's
-        ///     credentials being wrong. Grading every failed request as a rejected pair would fail reports
-        ///     during a Graph outage.
-        /// </summary>
         [TestCase(503, "<html>Service Unavailable</html>", TestName = "VendorOutage")]
         [TestCase(429, "{\"error\":{\"message\":\"Application request limit reached\",\"code\":4}}",
             TestName = "RateLimited")]
@@ -159,11 +133,6 @@ namespace Sorolla.Palette.Editor.Tests
                 BuildValidator.GradeFacebookPlatform(true, probe.State, probe.Detail).Status);
         }
 
-        /// <summary>
-        ///     The active build target's GameAnalytics key pair. The old check asked whether ANY platform had
-        ///     keys, so an Android build of a game configured for iOS only read green while GameAnalytics
-        ///     dropped 100% of its events (issue #8) - fatal in Prototype, where GA is the sole vendor.
-        /// </summary>
         [Test]
         public void GameAnalytics_NoKeyPairForTheActivePlatform_IsErrorNamingThatPlatform()
         {
@@ -191,11 +160,8 @@ namespace Sorolla.Palette.Editor.Tests
             BuildValidator.ValidationResult result = BuildValidator.GradeMaxAdMobAppId("", "Android", "");
 
             Assert.AreEqual(BuildValidator.ValidationStatus.Error, result.Status);
-            // The control that exists (AppLovin 8.6.4): a per-platform App ID field on the AdMob row of the
-            // Integration Manager's Mediated Networks list.
             Assert.That(result.Fix, Does.Contain("App ID (Android)"));
             Assert.That(result.Fix, Does.Contain("Integration Manager"));
-            // ...and who provisions it, since the studio cannot generate one.
             Assert.That(result.Fix, Does.Contain("Sorolla ops"));
         }
 
@@ -205,10 +171,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsNull(BuildValidator.GradeMaxAdMobAppId("ca-app-pub-123~456", "Android", ""));
         }
 
-        /// <summary>
-        ///     Null is an unread property (AppLovin version drift), not an empty field: it must not fail a
-        ///     build by claiming the studio left the id blank.
-        /// </summary>
         [Test]
         public void Max_UnreadableAdMobAppId_IsIncompleteNamingTheFailedRead()
         {
@@ -219,23 +181,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.That(result.Message, Does.Not.Contain("is empty"));
         }
 
-        /// <summary>
-        ///     Producers append into the SHARED result list every other check writes to, so a producer that
-        ///     asks whether that list is empty is asking about its neighbours, not about itself. The MAX
-        ///     check did exactly that and therefore never emitted its healthy-path pass: the row went to the
-        ///     evaluator with zero observations, which a Required row reports as "no result was produced" -
-        ///     a correctly configured project told to send a report to Sorolla.
-        ///
-        ///     Running it BOTH ways and comparing is what makes this state-independent. A single run can
-        ///     only assert something that happens to be true of this machine's project; two runs assert the
-        ///     property that was actually broken - what the check reports must not depend on what its
-        ///     neighbours already reported. The old code fails this in the healthy case (fresh list emits a
-        ///     pass, pre-populated emits nothing) and passes it in the broken case, which is exactly why a
-        ///     fresh-list-only fixture let the defect through.
-        ///
-        ///     Note: this exercises the live check, so the MAX settings sanitizers run - the same idempotent
-        ///     writes the editor already performs on every validation pass and domain reload.
-        /// </summary>
         [Test]
         public void MaxSettings_ReportsTheSame_WhateverElseIsAlreadyInTheSharedList()
         {
@@ -261,7 +206,6 @@ namespace Sorolla.Palette.Editor.Tests
                 emitted.Select(r => r.Check).Distinct().ToList());
         }
 
-        /// <summary>ValidationResult has reference equality, so findings are compared by what they say.</summary>
         static (BuildValidator.ValidationStatus, string, string, ReadinessCheck) Identity(
             BuildValidator.ValidationResult result) =>
             (result.Status, result.Message, result.Fix, result.Check);
@@ -310,12 +254,6 @@ namespace Sorolla.Palette.Editor.Tests
             ReadinessCheck check, BuildValidator.ValidationStatus status, string message) =>
             new BuildValidator.ValidationResult(status, message, "fix", check);
 
-        /// <summary>
-        ///     The failure-grading rule, asserted on the model the pre-build hook actually reads. Cached vendor
-        ///     Errors fail and an unreachable probe does not. That BuildValidatorPreprocessor consumes
-        ///     exactly this collection is hand-verified (its one-line call site): OnPreprocessBuild needs a
-        ///     BuildReport and live project state. Accepted limitation.
-        /// </summary>
         [Test]
         public void EvaluatedReport_FailsOnGradedFailuresOnly()
         {
@@ -335,13 +273,6 @@ namespace Sorolla.Palette.Editor.Tests
                 report.FailingRows.Select(r => r.Check.Id).ToList());
         }
 
-        /// <summary>
-        ///     PINNING REGRESSION for the grading source: the Firebase config producer observes without
-        ///     asking whether its row applies, so on an incomplete required suite it can emit an Error against a
-        ///     row the catalog resolves NotApplicable. The report discards it - and because the build-log error pass
-        ///     reads that same report, the discarded finding cannot surface at build time with nothing on screen to
-        ///     explain it. Reading raw producer results is exactly the shape this pins shut.
-        /// </summary>
         [TestCase(true)]
         [TestCase(false)]
         public void PartialSuite_IsOwnedByRequiredPackagesWithoutDuplicateFirebaseFailure(bool isPrototype)
@@ -364,10 +295,6 @@ namespace Sorolla.Palette.Editor.Tests
                 report.FailingRows.Select(r => r.Check.Id).ToArray());
         }
 
-        /// <summary>
-        ///     ...and where the same row IS gradable, the Error fails - so discarding is scoped to
-        ///     inapplicability rather than quietly swallowing Firebase failures.
-        /// </summary>
         [Test]
         public void ProducerErrorOnAGradableFirebaseRow_Fails()
         {

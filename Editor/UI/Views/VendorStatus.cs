@@ -7,20 +7,12 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>
-    ///     A vendor's own validity signal - is it installed, and is it configured - separate from its check
-    ///     rows. <see cref="Phase"/> spells out the whole lifecycle: the two install phases plus the
-    ///     Fail/Warn/Pass config scale. Build &amp; Project and Device &amp; QA have no such signal;
-    ///     their group header is derived purely from the rows rendered under it.
-    /// </summary>
     sealed class VendorStatus
     {
         internal enum Phase
         {
             Installing,
             NotInstalled,
-            /// <summary>An installed vendor the game has switched OFF. Neutral grey, never green: nothing
-            /// was verified here, so an affirmative pass would be a lie about a vendor that isn't running.</summary>
             Disabled,
             Fail,
             Warn,
@@ -35,11 +27,6 @@ namespace Sorolla.Palette.Editor.UI
         internal bool ActionEnabled = true;
     }
 
-    /// <summary>
-    ///     Computes each vendor group's <see cref="VendorStatus"/>. Read-only by contract: these run during
-    ///     UI construction, so anything that WRITES (the MAX settings sync used to be called from here) must
-    ///     live in the auto-fix pass instead, or the window touches disk on every repaint.
-    /// </summary>
     sealed class VendorStatusProbe
     {
         readonly SorollaConfig _config;
@@ -58,8 +45,6 @@ namespace Sorolla.Palette.Editor.UI
             _revalidate = revalidate;
         }
 
-        /// <summary>Dispatches to each vendor's own computation; null for the groups with no such signal
-        /// (Build &amp; Project, Device &amp; QA), whose header derives purely from their visible rows.</summary>
         internal VendorStatus For(ReadinessGroup id) => id switch
         {
             ReadinessGroup.GameAnalytics => GameAnalytics(),
@@ -74,9 +59,6 @@ namespace Sorolla.Palette.Editor.UI
             _ => null,
         };
 
-        /// <summary>The shape shared by every vendor whose only signal is "installed? configured?"
-        /// (Facebook, Adjust). GameAnalytics/MAX/Firebase have their own methods because their
-        /// "configured" question is not a single ConfigStatus.</summary>
         VendorStatus Generic(SdkInfo sdk, SdkConfigDetector.ConfigStatus configStatus, string configHint,
             Action openSettings, bool isRequired)
         {
@@ -106,12 +88,6 @@ namespace Sorolla.Palette.Editor.UI
             };
         }
 
-        /// <summary>GameAnalytics' own signal is install state only. Key health is graded by the Platform Keys
-        /// CHECK - for the active build target - whose row escalates this header through the
-        /// shared worst-of merge; the header cannot disagree with the row below it, which it could when both
-        /// sides graded the same fact independently (the header said ERROR while its own child row said WARN).
-        /// The caption naming BOTH platforms rides here as the header's detail text: it is the one place that
-        /// still tells a studio what the platform it is not building would need, without grading it.</summary>
         VendorStatus GameAnalytics()
         {
             SdkInfo sdk = SdkRegistry.All[SdkId.GameAnalytics];
@@ -137,7 +113,6 @@ namespace Sorolla.Palette.Editor.UI
             if (!SdkDetector.IsInstalled(sdk))
                 return NotInstalled(sdk, isRequired: !SorollaSettings.IsPrototype);
 
-            // Read-only: the key sync itself is an auto-fix and runs in the validation pass.
             if (MaxSettingsSanitizer.IsSdkKeyConfigured())
                 return new VendorStatus { State = VendorStatus.Phase.Pass, Text = "Auto-synced" };
 
@@ -148,11 +123,6 @@ namespace Sorolla.Palette.Editor.UI
             };
         }
 
-        /// <summary>Like <see cref="GameAnalytics"/>: install state only. Config-file health (BOTH platforms'
-        /// google-services.json / GoogleService-Info.plist, each matched against the app id it must carry) is
-        /// graded by the two Firebase config checks, whose rows escalate this header. The old own-state
-        /// grading read only the ACTIVE platform through a name-substring asset search, so it could show
-        /// "Configured" on a stray file while the authoritative row disagreed.</summary>
         VendorStatus Firebase()
         {
             bool isInstalling = _installingPackages.Contains("com.google.firebase.app") ||

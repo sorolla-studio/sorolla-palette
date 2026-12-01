@@ -7,10 +7,6 @@ using GameAnalyticsSDK;
 
 namespace Sorolla.Palette
 {
-    /// <summary>
-    ///     Internal adapter for GameAnalytics SDK.
-    ///     Use Palette API instead of calling this directly.
-    /// </summary>
     internal static class GameAnalyticsAdapter
     {
         const string Tag = "[Palette:GA]";
@@ -99,11 +95,6 @@ namespace Sorolla.Palette
             return false;
         }
 
-        /// <summary>
-        ///     Raw string value for a key known to GameAnalytics Remote Configs.
-        ///     False when GameAnalytics is not installed, not initialized, configs are not ready,
-        ///     or the key is absent.
-        /// </summary>
         public static bool TryGetRemoteConfigValue(string key, out string value)
         {
             value = null;
@@ -164,7 +155,6 @@ namespace Sorolla.Palette
 #if UNITY_ANDROID
             GameAnalytics.NewBusinessEventGooglePlay(currency, amountInCents, itemType, itemId, cartType, receipt, signature);
 #else
-            // Fallback to generic business event on non-Android platforms
             GameAnalytics.NewBusinessEvent(currency, amountInCents, itemType, itemId, cartType);
 #endif
             RecordDispatchAccepted("business_google_play");
@@ -176,7 +166,6 @@ namespace Sorolla.Palette
 #if UNITY_IOS
             GameAnalytics.NewBusinessEventIOS(currency, amountInCents, itemType, itemId, cartType, receipt);
 #else
-            // Fallback to generic business event on non-iOS platforms
             GameAnalytics.NewBusinessEvent(currency, amountInCents, itemType, itemId, cartType);
 #endif
             RecordDispatchAccepted("business_ios");

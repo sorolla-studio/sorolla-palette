@@ -14,5 +14,22 @@
     "yaml": "hash",
     "properties": "hash",
     "awk": "hash"
+  },
+  "skip": [
+    "Tools~/comments/"
+  ],
+  "allowed": {
+    "Runtime/ATT/ATTBridge.cs": 4,
+    "Runtime/Adapters/AdjustAdapter.cs": 6,
+    "Runtime/Adapters/MaxAdapter.cs": 12,
+    "Runtime/Palette.Economy.cs": 23,
+    "Runtime/Palette.Level.cs": 11,
+    "Runtime/Palette.RemoteConfig.cs": 66,
+    "Runtime/Palette.cs": 143,
+    "Runtime/PaletteConstants.cs": 3,
+    "Runtime/Purchasing/Palette.Purchasing.cs": 28,
+    "Runtime/Purchasing/ReceiptParser.cs": 22,
+    "Runtime/SorollaBootstrapper.cs": 5,
+    "Runtime/SorollaConfig.cs": 36
   }
 }

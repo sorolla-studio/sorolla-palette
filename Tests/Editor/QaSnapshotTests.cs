@@ -8,10 +8,6 @@ using NUnit.Framework;
 
 namespace Sorolla.Palette.Editor.Tests
 {
-    /// <summary>
-    ///     Exercises the QA bridge snapshot serializer as a pure function over a constructed
-    ///     <c>SorollaQaState</c> (internal; reached by reflection, like the other diagnostics tests).
-    /// </summary>
     [TestFixture]
     public class QaSnapshotTests
     {
@@ -51,20 +47,17 @@ namespace Sorolla.Palette.Editor.Tests
 
             string json = Serialize(state);
 
-            // Header
             Assert.That(json, Does.StartWith("{"));
             Assert.That(json, Does.EndWith("}"));
             Assert.That(json, Does.Contain("\"sdk\":\"3.17.2\""));
             Assert.That(json, Does.Contain("\"mode\":\"full\""));
             Assert.That(json, Does.Contain("\"armed\":true"));
-            // Consent + resolved signals (mixed granted/denied)
             Assert.That(json, Does.Contain("\"consent\":{"));
             Assert.That(json, Does.Contain("\"geography\":\"gdpr\""));
             Assert.That(json, Does.Contain("\"analytics_storage\":\"granted\""));
             Assert.That(json, Does.Contain("\"ad_personalization\":\"denied\""));
             Assert.That(json, Does.Contain("\"tc_string_present\":true"));
             Assert.That(json, Does.Contain("\"purpose_consents\":\"111\""));
-            // Adapters, identity, ads
             Assert.That(json, Does.Contain("\"adapters\":{"));
             Assert.That(json, Does.Contain("\"adjust\":\"enabled(production)\""));
             Assert.That(json, Does.Contain("\"advertising_id_present\":true"));
@@ -72,7 +65,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.That(json, Does.Contain("\"fb_att_applied\":true"));
             Assert.That(json, Does.Contain("\"rewarded\":{"));
             Assert.That(json, Does.Contain("\"completed\":true"));
-            // Remote Config
             Assert.That(json, Does.Contain("\"remote_config\":{"));
             Assert.That(json, Does.Contain("\"status\":\"live\""));
             Assert.That(json, Does.Contain("\"fetch_success\":true"));
@@ -83,9 +75,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void WriteJson_UnstampedVerdict_IsUnknown_NeverPass()
         {
-            // The verdict is stamped by QaSnapshot.Build, not by the capture. A state nobody stamped must
-            // serialize as "unknown" - an unstamped snapshot claiming a pass is exactly the false green the
-            // bridge exists to prevent.
             string json = Serialize(NewState());
             Assert.That(json, Does.Contain("\"verdict\":\"unknown\""));
         }
@@ -101,8 +90,6 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void WriteJson_EmitsSchemaAndBuildIdentity()
         {
-            // the snapshot must carry a schema version + a build-identity block so a wrong-game or
-            // wrong-build snapshot can be rejected editor-side.
             object state = NewState();
             Set(state, "ApplicationId", "com.sorolla.hungrysnake");
             Set(state, "Platform", "Android");
@@ -172,12 +159,11 @@ namespace Sorolla.Palette.Editor.Tests
         [Test]
         public void WriteJson_NullStrings_EmitJsonNullWithoutBreakingShape()
         {
-            object state = NewState(); // all reference fields default to null
+            object state = NewState();
 
             string json = Serialize(state);
 
             Assert.That(json, Does.Contain("\"sdk\":null"));
-            // Null Events array serializes as an empty list; iap object always present.
             Assert.That(json, Does.Contain("\"events\":[]"));
             Assert.That(json, Does.Contain("\"iap\":{"));
             Assert.That(json, Does.Contain("\"tracking_attached\":false"));
@@ -204,7 +190,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.That(Field<int>(levelStart, "Count"), Is.EqualTo(2), "Repeated event name should accumulate.");
             Assert.That(Field<int>(earn, "Count"), Is.EqualTo(1));
 
-            // Last params reflect the MOST RECENT dispatch (level=2), not the first.
             var lastParams = (Array)levelStart.GetType().GetField("LastParams").GetValue(levelStart);
             string levelValue = null;
             foreach (object line in lastParams)
@@ -368,7 +353,6 @@ namespace Sorolla.Palette.Editor.Tests
             info.SetValue(state, value);
         }
 
-        // Cheap structural sanity check: braces and quotes balance (no DSL/parser dependency in tests).
         static void AssertBalanced(string json)
         {
             int depth = 0;

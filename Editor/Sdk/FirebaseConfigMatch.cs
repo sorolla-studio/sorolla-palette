@@ -10,22 +10,8 @@ namespace Sorolla.Palette.Editor
 {
     internal enum FirebaseConfigMatchResult { Match, Mismatch, Unparseable }
 
-    /// <summary>
-    ///     Pure, Unity-free parsers + identity match for the Firebase config files. Deliberately free of
-    ///     AssetDatabase / PlayerSettings coupling so it is unit-testable on raw strings: the caller
-    ///     (<see cref="BuildValidator"/>'s Firebase config check) supplies the file contents and the active
-    ///     application identifier, and maps the result to a validation severity.
-    ///
-    ///     Honest limit (review F9): matching the Android <c>package_name</c> / iOS <c>BUNDLE_ID</c> against
-    ///     the active application id catches a wrong-GAME config file. It does NOT prove Firebase PROJECT
-    ///     identity - a config with the correct bundle id but pointing at the wrong Firebase project still
-    ///     reads as <see cref="FirebaseConfigMatchResult.Match"/>. The candidate canonical gate
-    ///     <c>firebase.project_identity</c> stays open until an authoritative expected project id is defined.
-    /// </summary>
     internal static class FirebaseConfigMatch
     {
-        /// <summary>Android: does the google-services.json carry a client whose package_name is the active
-        /// application id? Clients are read as a SET (a multi-app config is valid; one matching client passes).</summary>
         internal static FirebaseConfigMatchResult MatchAndroid(
             string googleServicesJson, string expectedApplicationId, out IReadOnlyCollection<string> foundPackageNames)
         {
@@ -39,7 +25,6 @@ namespace Sorolla.Palette.Editor
                 : FirebaseConfigMatchResult.Mismatch;
         }
 
-        /// <summary>iOS: does the GoogleService-Info.plist's BUNDLE_ID equal the active bundle id?</summary>
         internal static FirebaseConfigMatchResult MatchIos(
             string plistXml, string expectedBundleId, out string foundBundleId)
         {
@@ -53,9 +38,6 @@ namespace Sorolla.Palette.Editor
                 : FirebaseConfigMatchResult.Mismatch;
         }
 
-        /// <summary>Extracts every client's <c>package_name</c> as a set. Returns false (→ Unparseable) only on
-        /// a genuine structural failure (not JSON, non-object root, or no <c>client</c> array); an entry missing
-        /// a package_name is skipped, so a valid-but-empty set is a real "no client matches" (→ Mismatch).</summary>
         internal static bool TryParseAndroidPackageNames(string json, out HashSet<string> packageNames)
         {
             packageNames = new HashSet<string>();
@@ -79,9 +61,6 @@ namespace Sorolla.Palette.Editor
             return true;
         }
 
-        /// <summary>Reads the <c>BUNDLE_ID</c> string from a GoogleService-Info.plist. DTD processing is
-        /// disabled so Apple's plist DOCTYPE never triggers a network fetch. Returns false (→ Unparseable) on
-        /// malformed XML or an absent BUNDLE_ID (a valid GoogleService-Info.plist always carries one).</summary>
         internal static bool TryParseIosBundleId(string plistXml, out string bundleId)
         {
             bundleId = null;
@@ -96,7 +75,6 @@ namespace Sorolla.Palette.Editor
                 if (dict == null)
                     return false;
 
-                // In a plist dict, <key>NAME</key> is immediately followed by its value element.
                 List<XElement> elements = dict.Elements().ToList();
                 for (int i = 0; i < elements.Count - 1; i++)
                 {

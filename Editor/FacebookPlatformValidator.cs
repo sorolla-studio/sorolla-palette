@@ -5,21 +5,6 @@ using UnityEngine.Networking;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Validates a Facebook app's platform registration + credential pair via the Graph API
-    ///     (GET /{app-id}?fields=supported_platforms). Async, non-blocking, result cached until the
-    ///     app id/client token pair changes. Never called from a build-blocking synchronous path -
-    ///     <see cref="BuildValidator.RunAllChecks"/> only reads the cached <see cref="Current"/> result and
-    ///     kicks off a fresh probe if needed.
-    ///
-    ///     The one response describes BOTH platforms, but only the ACTIVE build target is GRADED
-    ///     (2026-07-23, superseding the 2026-07-22 both-platforms ruling): a report judges the platform in
-    ///     front of it, so an unregistered other platform can no longer hold a one-platform game below green.
-    ///     The other platform is not hidden - the verified result states both platforms' registration - and it
-    ///     becomes the graded one as soon as the build target switches, which is what catches the
-    ///     boulder-evolution failure (an Android-only FB app whose iOS attribution silently stopped) at the
-    ///     point where it matters: building for iOS.
-    /// </summary>
     static class FacebookPlatformValidator
     {
         internal enum ProbeState
@@ -27,7 +12,6 @@ namespace Sorolla.Palette.Editor
             NotStarted,
             Pending,
             Verified,
-            /// <summary>The platform this build targets is not registered on the FB app.</summary>
             PlatformMissing,
             CredentialInvalid,
             Unreachable,
@@ -53,25 +37,14 @@ namespace Sorolla.Palette.Editor
 
         const int TimeoutSeconds = 3;
 
-        // The configuration the CURRENT result describes - Pending while its probe is in flight, settled
-        // once it lands. The key answers "does this configuration still need a probe"; the monotonic id
-        // answers "is this arriving answer still the one we are waiting for". They are different
-        // questions: an app id edited away and back inside the timeout window produces the SAME key
-        // twice, so keying the settle on configuration would let the first, slower request publish last
-        // and win. Only the newest request's id can publish.
         static ProbeResult s_lastResult = new ProbeResult(ProbeState.NotStarted, null, null, null, 0);
         static string s_lastRequestKey;
         static int s_lastRequestId;
 
-        /// <summary>Fired on the main thread once a probe settles, so the window can refresh Build Health.</summary>
         internal static event Action OnProbeSettled;
 
         internal static ProbeResult Current => s_lastResult;
 
-        // Normal-case display string (acceptance-pass follow-up, 2026-07-21: "ANDROID" was the one
-        // outlier shouting case among every other studio-facing platform label). The Graph API's own
-        // vocabulary is still all-caps ("ANDROID"), so the comparison below is case-insensitive rather
-        // than normalizing this string back to match it.
         internal static string ActivePlatformName() => EditorUserBuildSettings.activeBuildTarget switch
         {
             BuildTarget.iOS => "iOS",
@@ -79,22 +52,11 @@ namespace Sorolla.Palette.Editor
             _ => null,
         };
 
-        // Derived from the platform this result GRADES, not from the current editor target: the cached
-        // result names its own platform, and the two disagree the moment the build target switches.
         static string OtherPlatformName(string platformName) => platformName == "iOS" ? "Android" : "iOS";
 
-        // The only place the studio-facing display name is translated into the graded platform. The
-        // Graph vocabulary itself (IPHONE / IPAD / ANDROID) lives solely in FacebookPlatformRegistration.
         static FacebookPlatform GradedPlatform(string platformName) =>
             platformName == "iOS" ? FacebookPlatform.iOS : FacebookPlatform.Android;
 
-        /// <summary>
-        ///     Kicks off a Graph API probe for this app id/client token/active-platform combination if
-        ///     one has not already run or is not already in flight. No-ops otherwise; read
-        ///     <see cref="Current"/> for the (possibly still pending) result. The active platform is part of
-        ///     the cache key even though one response covers both platforms: switching build target changes
-        ///     which platform is graded, so the cached verdict no longer applies.
-        /// </summary>
         internal static void EnsureChecked(string appId, string clientToken)
         {
             string platformName = ActivePlatformName();
@@ -106,8 +68,6 @@ namespace Sorolla.Palette.Editor
                 return;
 
             string accessToken = Uri.EscapeDataString(appId + "|" + clientToken);
-            // id is requested explicitly (not left to Graph's default) so this response and the runtime
-            // adapter's feed FacebookPlatformRegistration exactly the same fields.
             string url = $"https://graph.facebook.com/{Uri.EscapeDataString(appId)}?fields=id,supported_platforms&access_token={accessToken}";
 
             var request = UnityWebRequest.Get(url);
@@ -121,20 +81,8 @@ namespace Sorolla.Palette.Editor
             };
         }
 
-        /// <summary>Returned by <see cref="BeginProbe"/> when the current configuration is already covered
-        /// (settled, or in flight) and no request is needed. Ids start at 1.</summary>
         internal const int NoProbeNeeded = 0;
 
-        /// <summary>
-        ///     Claims the cache for this configuration and returns the id its probe must settle under, or
-        ///     <see cref="NoProbeNeeded"/> when the current configuration is already covered.
-        ///
-        ///     A configuration change while a request is in flight STARTS the new probe instead of being
-        ///     dropped: the old guard returned early whenever anything was in flight, so a newer app id or
-        ///     build target was silently discarded and the older probe settled over it. Issuing a fresh id
-        ///     here is what makes every superseded answer identifiable when it arrives - see
-        ///     <see cref="Settle"/>.
-        /// </summary>
         internal static int BeginProbe(string appId, string clientToken, string platformName)
         {
             string key = $"{appId}|{clientToken}|{platformName}";
@@ -148,11 +96,6 @@ namespace Sorolla.Palette.Editor
             return s_lastRequestId;
         }
 
-        /// <summary>
-        ///     Publishes a settled probe, unless a newer request has been issued while it was in flight -
-        ///     that result answers a question the project no longer asks, and the request that replaced it
-        ///     is already Pending and will publish its own answer.
-        /// </summary>
         internal static void Settle(int requestId, ProbeResult result)
         {
             if (requestId != s_lastRequestId)
@@ -171,10 +114,6 @@ namespace Sorolla.Palette.Editor
                 request.downloadHandler?.text, appId, platformName, EditorApplication.timeSinceStartup);
         }
 
-        /// <summary>
-        ///     Transport-free grading of one Graph response, so the response semantics are testable
-        ///     without a live request.
-        /// </summary>
         internal static ProbeResult EvaluateResponse(
             bool networkOrProtocolError, long responseCode, string body, string appId, string platformName, double now)
         {
@@ -213,9 +152,6 @@ namespace Sorolla.Palette.Editor
                     $"  Every native Graph/Login/attribution call from {platformName} will be rejected.", now);
             }
 
-            // The verified detail names both platforms - the same zero-cost awareness the GameAnalytics group
-            // caption carries. It states the other platform's registration without grading it: this build is
-            // for one platform, and that is what the row judges.
             string detail = registration.OtherPlatformRegistered
                 ? $"Facebook app {appId} has Android + iOS platforms registered."
                 : $"Facebook app {appId}: {platformName} registered · {OtherPlatformName(platformName)} not registered.";
@@ -229,10 +165,6 @@ namespace Sorolla.Palette.Editor
                 || body.Contains("invalid_token") || body.Contains("Invalid access token");
         }
 
-        // The Graph API collapses three distinct credential failures under the same errorCode 190
-        // (OAuthException) umbrella. The message text is the only thing that tells them apart -
-        // confirmed against 6 real app ids in the greenlight probe spike (2026-07-10). Split them
-        // here so the studio-facing fix text names the actual cause instead of a generic "rejected".
         static string CredentialErrorDetail(string appId, string body)
         {
             string graphMessage = FacebookPlatformRegistration.TryGetGraphErrorMessage(body, out string msg) ? msg : null;

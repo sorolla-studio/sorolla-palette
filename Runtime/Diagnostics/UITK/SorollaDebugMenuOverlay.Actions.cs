@@ -4,8 +4,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette
 {
-    // The registry owns the action catalog and invocation. This partial only supplies presentation
-    // metadata and the two local diagnostics utilities that are not bridge actions.
     internal sealed partial class SorollaDebugMenuOverlay
     {
         enum ActionGroup

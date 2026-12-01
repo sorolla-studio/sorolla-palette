@@ -10,8 +10,6 @@ namespace Sorolla.Palette
     {
         const string PurchasingTag = "[Palette:Purchasing]";
 
-        // Tracks which StoreControllers have already been wired this session so a second
-        // AttachPurchaseTracking call is a no-op instead of double-subscribing the event.
         static readonly HashSet<StoreController> s_attachedStores = new HashSet<StoreController>();
 
         /// <summary>

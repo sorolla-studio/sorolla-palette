@@ -7,14 +7,8 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Detects whether SDKs are properly configured with required keys/settings.
-    /// </summary>
     public static class SdkConfigDetector
     {
-        /// <summary>
-        ///     Configuration status for an SDK.
-        /// </summary>
         public enum ConfigStatus
         {
             NotInstalled,
@@ -22,11 +16,6 @@ namespace Sorolla.Palette.Editor
             Configured
         }
 
-        /// <summary>
-        ///     Checks if GameAnalytics has a game key + secret key pair for the ACTIVE build target.
-        ///     A key configured for a different platform (e.g. Android-only) no longer false-greens
-        ///     an iOS build (issue #8).
-        /// </summary>
         public static ConfigStatus GetGameAnalyticsStatus()
         {
             if (!SdkDetector.IsInstalled(SdkId.GameAnalytics))
@@ -36,14 +25,6 @@ namespace Sorolla.Palette.Editor
             return HasGameAnalyticsKeys(active) ? ConfigStatus.Configured : ConfigStatus.NotConfigured;
         }
 
-        /// <summary>
-        ///     Human-readable detail for the GameAnalytics group header, naming both platforms - e.g.
-        ///     "iOS ✓ · Android not set up". The ACTIVE build target is named first, and the other platform is
-        ///     described as "not set up" rather than "missing": since 2026-07-23 only the active platform is
-        ///     graded, so this caption sits beside a green header whenever the active platform is configured,
-        ///     and failure vocabulary next to a green glyph reads as a contradiction. It stays the channel that
-        ///     tells a studio what the other platform would still need before shipping there.
-        /// </summary>
         public static string GetGameAnalyticsPlatformDetail()
         {
             if (!SdkDetector.IsInstalled(SdkId.GameAnalytics))
@@ -68,10 +49,6 @@ namespace Sorolla.Palette.Editor
             string Caption(bool configured) => configured ? "✓" : "not set up";
         }
 
-        /// <summary>
-        ///     Maps the active build target to the GameAnalytics <c>RuntimePlatform</c> entry it stores
-        ///     keys under.
-        /// </summary>
         public static RuntimePlatform ActiveGameAnalyticsPlatform() => EditorUserBuildSettings.activeBuildTarget switch
         {
             BuildTarget.iOS => RuntimePlatform.IPhonePlayer,
@@ -79,9 +56,6 @@ namespace Sorolla.Palette.Editor
             _ => Application.platform,
         };
 
-        /// <summary>
-        ///     Whether Settings.asset has a non-empty game key + secret key pair for the given platform.
-        /// </summary>
         static bool HasGameAnalyticsKeys(RuntimePlatform platform)
         {
             foreach ((RuntimePlatform p, _, _) in ReadGameAnalyticsKeyRows())
@@ -90,12 +64,6 @@ namespace Sorolla.Palette.Editor
             return false;
         }
 
-        /// <summary>
-        ///     The one reader of GameAnalytics Settings.asset key data: every (platform, game key,
-        ///     secret key) row with both keys non-empty, platform named as the studio knows it
-        ///     ("iOS"/"Android"). Reflection because the GA package is not a compile-time dependency;
-        ///     any shape drift reads as an empty list, same stance as the other detectors here.
-        /// </summary>
         static List<(RuntimePlatform platform, string gameKey, string secretKey)> ReadGameAnalyticsKeyRows()
         {
             var rows = new List<(RuntimePlatform, string, string)>();
@@ -135,13 +103,6 @@ namespace Sorolla.Palette.Editor
             return rows;
         }
 
-        /// <summary>
-        ///     All (platform, game key) pairs configured in Settings.asset. Each GA dashboard platform
-        ///     is its own game entry with a unique key pair, so a key appearing under two platforms is
-        ///     the observable signature of pasting one platform's keys into the other's slot - the
-        ///     credential probe cannot see that (the collector accepts any platform string on valid
-        ///     credentials).
-        /// </summary>
         public static List<(string platform, string gameKey)> GetGameAnalyticsPlatformKeys()
         {
             var pairs = new List<(string, string)>();
@@ -150,10 +111,6 @@ namespace Sorolla.Palette.Editor
             return pairs;
         }
 
-        /// <summary>
-        ///     The GameAnalytics game key + secret key pair for the ACTIVE build target - used by the
-        ///     GA credential probe, which needs the actual values, not just a presence bool.
-        /// </summary>
         public static bool TryGetGameAnalyticsCredentials(out string gameKey, out string secretKey)
         {
             RuntimePlatform active = ActiveGameAnalyticsPlatform();
@@ -170,10 +127,6 @@ namespace Sorolla.Palette.Editor
             return false;
         }
 
-        /// <summary>
-        ///     Reads the app id + client token pair from FacebookSettings.asset (first entry, same
-        ///     index convention as <see cref="GetFacebookStatus"/>). Used by the Graph platform check.
-        /// </summary>
         public static bool TryGetFacebookCredentials(out string appId, out string clientToken)
         {
             appId = null;
@@ -215,12 +168,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     Checks if Facebook SDK has BOTH a valid App ID and Client Token configured. Used to false-green
-        ///     as Configured on App ID alone while the Graph platform probe (which needs both) warns about the
-        ///     same vendor beside a flat green Overview row (product-audit finding F7, 2026-07-21) - now the
-        ///     same <see cref="TryGetFacebookCredentials"/> pair the probe itself requires.
-        /// </summary>
         public static ConfigStatus GetFacebookStatus()
         {
             if (!SdkDetector.IsInstalled(SdkId.Facebook))
@@ -229,9 +176,6 @@ namespace Sorolla.Palette.Editor
             return TryGetFacebookCredentials(out _, out _) ? ConfigStatus.Configured : ConfigStatus.NotConfigured;
         }
 
-        /// <summary>
-        ///     Checks if Adjust has a valid app token configured.
-        /// </summary>
         public static ConfigStatus GetAdjustStatus(SorollaConfig config)
         {
             if (!SdkDetector.IsInstalled(SdkId.Adjust))
@@ -245,35 +189,16 @@ namespace Sorolla.Palette.Editor
                 : ConfigStatus.NotConfigured;
         }
 
-        /// <summary>
-        ///     Opens the GameAnalytics Setup Wizard.
-        /// </summary>
         public static void OpenGameAnalyticsSettings()
         {
             EditorApplication.ExecuteMenuItem("Window/GameAnalytics/Select Settings");
         }
 
-        /// <summary>
-        ///     Opens the Facebook Settings window.
-        /// </summary>
         public static void OpenFacebookSettings()
         {
             EditorApplication.ExecuteMenuItem("Facebook/Edit Settings");
         }
 
-        // The presence-only Firebase helpers (IsFirebaseAndroidConfigured / IsFirebaseIOSConfigured /
-        // GetFirebaseStatus) were deleted 2026-07-22 along with their only callers - the Firebase group
-        // header and its internal per-file sub-rows. Presence of a file is not evidence the file belongs to
-        // this game, and the iOS one matched ANY asset named like GoogleService-Info anywhere in the project,
-        // so a stray copy could paint the header green. The Firebase Config Files check is the one answer
-        // now: both platforms, each matched against the app id it must carry, using the exact-path helpers
-        // below.
-
-        /// <summary>
-        ///     Existing google-services.json paths for the active Android config (exact locations only, so the
-        ///     auto-generated google-services-desktop.json can never false-positive). Zero/one/many is
-        ///     meaningful to the caller: many means the shipping config is ambiguous, not a silent pick.
-        /// </summary>
         public static System.Collections.Generic.List<string> FirebaseAndroidConfigPaths()
         {
             var paths = new System.Collections.Generic.List<string>();
@@ -283,14 +208,6 @@ namespace Sorolla.Palette.Editor
             return paths;
         }
 
-        /// <summary>
-        ///     Existing GoogleService-Info.plist paths for the active iOS config - the SAME exact locations
-        ///     the Android helper checks, and only those. A project-wide AssetDatabase search used to be
-        ///     folded in here, which made the two platforms behave differently: any stray second plist
-        ///     anywhere in the project (a vendor sample, a backup folder, another game's copy) made the
-        ///     shipping config "ambiguous" and pinned the report permanently non-green, while the correct
-        ///     file sat at Assets/GoogleService-Info.plist. Only the paths Unity actually ships from count.
-        /// </summary>
         public static System.Collections.Generic.List<string> FirebaseIosConfigPaths()
         {
             var paths = new System.Collections.Generic.List<string>();

@@ -9,9 +9,6 @@ namespace Sorolla.Palette.Editor
 {
     public static partial class BuildValidator
     {
-        /// <summary>
-        ///     Check Firebase module coherence - FirebaseApp required if other modules installed.
-        /// </summary>
         static void CheckFirebaseCoherence(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             var firebaseModules = new[]
@@ -34,47 +31,22 @@ namespace Sorolla.Palette.Editor
                     $"Firebase modules installed without FirebaseApp:\n  {string.Join(", ", installedModules)}",
                     "Install com.google.firebase.app or remove Firebase modules"));
             }
-            // FirebaseApp counts as Firebase being installed, matching HasAnyFirebaseModule: a project with
-            // FirebaseApp alone ships the native SDK and needs the config file, so this row must not report
-            // it as "Firebase not installed" while the config row grades it.
             else if (HasAnyFirebaseModule(dependencies))
             {
                 results.Add(Valid(ReadinessChecks.FirebaseCoherence, "Firebase modules OK"));
             }
             else
             {
-                // No Firebase at all: an absence notice, not a pass - nothing was verified here. There is
-                // deliberately no mode-specific Warning branch: the Required SDKs check owns that
-                // failure, and this row's own gate resolves NotApplicable when the suite is absent, so a
-                // warning produced here would render nowhere at all.
                 results.Add(Skipped(ReadinessChecks.FirebaseCoherence, "Firebase not installed"));
             }
         }
 
-        /// <summary>
-        ///     Check the active platform's Firebase config file: not just present, but carrying the matching
-        ///     application id (a copied wrong-game google-services.json / GoogleService-Info.plist is a
-        ///     silent-data-corruption source Firebase cannot report at runtime). Honest limit: the bundle-id
-        ///     match cannot prove Firebase PROJECT identity (see <see cref="FirebaseConfigMatch"/>).
-        ///
-        ///     Only the ACTIVE build target is judged (2026-07-23). Each platform keeps its own check category
-        ///     and gate - that split (2026-07-22) is what lets one platform's file be judged without the other
-        ///     hiding it - but the gate for the platform this build is not for resolves NotApplicable in the
-        ///     catalog, so no observation may be produced for it: a report judges the platform in front of it.
-        ///     The previous shape graded the other platform too, demoted to a Warning; that warning could never
-        ///     be cleared by a game deliberately shipping one platform, so it permanently blocked a green
-        ///     verdict. The other platform's row still prints in the copied report as NotApplicable, and its
-        ///     checks return in full the moment the build target switches.
-        /// </summary>
         static void CheckFirebaseConfigFiles(List<ValidationResult> results, Dictionary<string, object> dependencies)
         {
             ReadinessCheck gate = FirebaseConfigGate();
             if (gate == null)
                 return;
 
-            // This producer OBSERVES; it never asks whether its row is gradable here. The catalog gate owns
-            // that alone, and a finding it does not apply to is discarded by the evaluator - which is also
-            // the only thing the build-log error pass reads, so a discarded finding cannot surface there.
             results.Add(!HasAnyFirebaseModule(dependencies)
                 ? Skipped(gate, "Firebase not installed, config check skipped")
                 : gate == ReadinessChecks.FirebaseConfigAndroid
@@ -82,11 +54,6 @@ namespace Sorolla.Palette.Editor
                     : CheckIosConfig());
         }
 
-        /// <summary>
-        ///     The active build target's Firebase config gate, or null off-mobile where neither applies.
-        ///     A report judges the platform in front of it: the other platform's gate resolves NotApplicable
-        ///     in the catalog, so no observation may be produced against it.
-        /// </summary>
         internal static ReadinessCheck FirebaseConfigGate() =>
             EditorUserBuildSettings.activeBuildTarget switch
             {
@@ -103,11 +70,6 @@ namespace Sorolla.Palette.Editor
             SdkId.FirebaseRemoteConfig,
         };
 
-        /// <summary>
-        ///     The config file is read by every Firebase module, not just Analytics. Keying applicability on
-        ///     Analytics alone skipped the config check for a project running Crashlytics or Remote Config
-        ///     without Analytics, so a wrong-game google-services.json passed unseen (4.0.1 trust patch).
-        /// </summary>
         internal static bool HasAnyFirebaseModule(Dictionary<string, object> dependencies) =>
             s_firebaseModules.Any(id => dependencies.ContainsKey(SdkRegistry.All[id].PackageId));
 
@@ -198,11 +160,6 @@ namespace Sorolla.Palette.Editor
             }
         }
 
-        /// <summary>
-        ///     A missing config file breaks the required Firebase baseline in either mode. Whether the row is
-        ///     graded at all is not this producer's question - the catalog gate owns it, and the evaluated
-        ///     model is what the report grades.
-        /// </summary>
         internal static ValidationResult MissingConfig(ReadinessCheck category, string message, string fix) =>
             Error(category, message, fix);
     }

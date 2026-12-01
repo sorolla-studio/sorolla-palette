@@ -6,12 +6,6 @@ namespace Sorolla.Palette.Editor
 {
     public static partial class BuildValidator
     {
-        /// <summary>
-        ///     Check that the Facebook app is registered for the active build target's platform and
-        ///     that the appId/clientToken pair is accepted by the Graph API. Async and non-blocking:
-        ///     kicks off a probe if needed and reports whatever <see cref="FacebookPlatformValidator"/>
-        ///     currently has cached, never waiting on the network here.
-        /// </summary>
         static void CheckFacebookPlatformConfig(List<ValidationResult> results)
         {
             ReadinessCheck category = ReadinessChecks.FacebookPlatformConfig;
@@ -35,19 +29,11 @@ namespace Sorolla.Palette.Editor
                 return;
             }
 
-            // Current is always this configuration's result: EnsureChecked claims the cache for the app
-            // id/platform in hand before returning (Pending until its own probe lands), and a probe for a
-            // superseded configuration is dropped rather than published. Staleness is the validator's to
-            // prevent, not this row's to detect.
             FacebookPlatformValidator.EnsureChecked(appId, clientToken);
             FacebookPlatformValidator.ProbeResult probe = FacebookPlatformValidator.Current;
             results.Add(GradeFacebookPlatform(true, probe.State, probe.Detail));
         }
 
-        /// <summary>
-        ///     Grades the Facebook platform row from credential presence plus the cached probe state.
-        ///     Transport-free so the severities are testable.
-        /// </summary>
         internal static ValidationResult GradeFacebookPlatform(
             bool hasCredentials,
             FacebookPlatformValidator.ProbeState state,
@@ -55,9 +41,6 @@ namespace Sorolla.Palette.Editor
         {
             ReadinessCheck category = ReadinessChecks.FacebookPlatformConfig;
 
-            // Absent credentials used to skip the row, which rendered as a neutral non-failure: a game
-            // shipping with no Facebook app id lost all Facebook attribution with nothing red anywhere
-            // (4.0.1 trust patch). Facebook is a core capability in both modes, so this is an Error.
             if (!hasCredentials)
             {
                 return Error(
@@ -83,9 +66,6 @@ namespace Sorolla.Palette.Editor
                     return Error(category, detail, "FB console -> Settings -> Basic -> Add Platform");
 
                 case FacebookPlatformValidator.ProbeState.CredentialInvalid:
-                    // Names the control that exists: the Facebook GROUP HEADER's Edit button. The per-row
-                    // "Open FB Settings" button this hint used to lean on was deleted with the duplicate
-                    // per-row affordances.
                     return Error(category, detail,
                         "Compare the app id + client token in FacebookSettings.asset (Edit on the Facebook " +
                         "group header) against the Facebook developer console");
@@ -94,8 +74,6 @@ namespace Sorolla.Palette.Editor
                     return Valid(category, detail);
 
                 default:
-                    // Not "still checking": the probe settled on a state this grading does not know, which
-                    // is an SDK defect, not a project one. Saying so beats a spinner that never resolves.
                     return Unverifiable(category,
                         $"The Facebook platform probe returned an unrecognised state ({state}).\n" +
                         "  Nothing about the Facebook app registration was established.",

@@ -6,9 +6,6 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Adjust SDK adapter implementation. Registered at runtime.
-    /// </summary>
     [Preserve]
     internal class AdjustAdapterImpl : IAdjustAdapter
     {
@@ -36,11 +33,6 @@ namespace Sorolla.Palette.Adapters
 
             config.LogLevel = verboseLogging ? AdjustLogLevel.Verbose : AdjustLogLevel.Warn;
 
-            // iOS only: delay the install event up to N seconds so ATT prompt can resolve
-            // before the first install fires. Without this, Adjust can send install without
-            // IDFA when the ATT dialog is still pending — degraded attribution for non-SKAN
-            // paths. Docs: https://dev.adjust.com/en/sdk/unity/features/privacy
-            // 60s matches Adjust's own example; safe upper bound.
             config.AttConsentWaitingInterval = 60;
 
             config.AttributionChangedDelegate = attribution =>
@@ -104,9 +96,6 @@ namespace Sorolla.Palette.Adapters
 
         public void GetAttribution(Action<AttributionData?> callback)
         {
-            // Honor the documented contract (Palette.GetAttribution): always invoke the callback,
-            // with null when attribution is unavailable. Dropping it pre-init hangs callers and
-            // makes the Vitals identity rows log false timeout Warnings (DR-42/DR-64).
             if (!_init) { callback?.Invoke(null); return; }
             Adjust.GetAttribution(attr =>
             {
@@ -201,7 +190,6 @@ namespace Sorolla.Palette.Adapters
             if (code == "purchase_verification_failed")
                 PaletteLog.Warning($"[Palette:Adjust] Adjust did not verify the purchase of '{productId}' (code {result.Code}).");
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted, code, detail);
-            // Adjust's reports carry no code: this event is the only remote record of why a purchase was refused.
             FirebaseAdapter.TrackEvent("sorolla_purchase_verification", new Dictionary<string, object>
             {
                 { "status", result.VerificationStatus },
@@ -211,10 +199,6 @@ namespace Sorolla.Palette.Adapters
             });
         }
 
-        /// <summary>Adjust's answer, mapped to the code the diagnostics layer keys on, so no consumer has
-        /// to classify a verification result back out of its message text. 20040 is Adjust's deterministic
-        /// "this purchase belongs to the other environment" result: the call round-tripped, the purchase
-        /// itself is not verified.</summary>
         static string VerificationCode(AdjustPurchaseVerificationResult result)
         {
             if (result == null) return "purchase_verification_failed";

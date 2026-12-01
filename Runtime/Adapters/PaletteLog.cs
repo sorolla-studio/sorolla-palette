@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     SDK-owned logging policy. Production-safe health markers, warnings, and errors
-    ///     always remain visible; detailed diagnostics are gated by Palette verbose logging.
-    /// </summary>
     internal static class PaletteLog
     {
         static readonly HashSet<string> s_onceKeys = new HashSet<string>();
@@ -65,7 +61,6 @@ namespace Sorolla.Palette.Adapters
             }
             catch
             {
-                // Diagnostics must never affect SDK behavior or app logging.
             }
         }
     }

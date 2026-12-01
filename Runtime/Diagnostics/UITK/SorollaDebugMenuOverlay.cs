@@ -4,8 +4,6 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette
 {
-    // Code-created runtime debug menu: no prefab or scene setup. All facts come from the existing
-    // diagnostics/snapshot pipeline, and all runtime UI objects are torn down when the menu closes.
     internal sealed partial class SorollaDebugMenuOverlay : MonoBehaviour
     {
         const string HostName = "[Palette SDK Debug Menu]";
@@ -14,19 +12,8 @@ namespace Sorolla.Palette
         const int PanelSortingOrder = 32000;
         const float LiveRefreshIntervalSeconds = 0.2f;
 
-        // The report pane is a full tree rebuild, so it is checked once a second and rebuilt only when
-        // the underlying facts moved (mobile perf baseline: never a per-tick rebuild).
         const float ReportFactsCheckIntervalSeconds = 1f;
 
-        // The design source (Sorolla Vitals Mobile.dc.html) authors its 11-13px type scale as phone
-        // POINTS on a 392-wide phone frame. ScaleWithScreenSize's width/height blend (`match`) breaks
-        // down on a landscape desktop Game View (1920x1080): matching width scales 1920/392=4.9x but
-        // matching height only scales 1080/852=1.27x, and any blend between them still starves the
-        // type on the height-dominated axis - confirmed too-small live at 1920x1080 even after the
-        // first ScaleWithScreenSize fix. ConstantPixelSize + a manually computed `scale`, driven by
-        // the SHORTER screen dimension, sidesteps the axis-blend problem entirely: a phone reads off
-        // its width, a landscape desktop window reads off its height, and either way the type scale
-        // matches "point size relative to the narrow axis" the way a real phone would render it.
         const float ReferenceShortDimension = 392f;
 
         static float ComputePanelScale() =>
@@ -66,7 +53,6 @@ namespace Sorolla.Palette
             }
             catch
             {
-                // Very-early calls can occur before the scene is ready for DontDestroyOnLoad.
             }
 
             s_instance = host.AddComponent<SorollaDebugMenuOverlay>();

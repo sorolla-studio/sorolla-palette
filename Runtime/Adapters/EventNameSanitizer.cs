@@ -2,10 +2,6 @@ using System.Collections.Generic;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Shared GA4-compatible name sanitization for event names and parameter names.
-    ///     Used by Palette (validation gate) and adapter implementations (defensive).
-    /// </summary>
     internal static class EventNameSanitizer
     {
         internal const int MaxEventNameLength = 40;
@@ -14,11 +10,6 @@ namespace Sorolla.Palette.Adapters
 
         internal static readonly string[] ReservedPrefixes = { "firebase_", "google_", "ga_" };
 
-        // GA4 reserved event names. Firebase/GA4 drop these server-side, so the shared Palette
-        // validation gate rejects them for EVERY vendor, not just Firebase. Rejecting only on the
-        // Firebase side let a reserved name (e.g. "error") still land in GameAnalytics while being
-        // invisible in BigQuery, so the two vendors disagreed on what was tracked (DR-14).
-        // Source: https://firebase.google.com/docs/reference/cpp/group/event-names
         internal static readonly HashSet<string> ReservedEventNames = new HashSet<string>
         {
             "ad_activeview", "ad_click", "ad_exposure", "ad_query", "ad_reward", "adunit_exposure",
@@ -28,11 +19,6 @@ namespace Sorolla.Palette.Adapters
             "os_update", "screen_view", "session_start", "session_start_with_rollout", "user_engagement",
         };
 
-        /// <summary>
-        ///     Sanitize a GA4 event name: replace separators with underscores,
-        ///     strip invalid chars, ensure starts with a letter, enforce max length.
-        ///     Returns null if the result is empty.
-        /// </summary>
         internal static string SanitizeEventName(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;
@@ -55,10 +41,6 @@ namespace Sorolla.Palette.Adapters
             return result.Length > 0 ? result.ToString() : null;
         }
 
-        /// <summary>
-        ///     Sanitize a GA4 parameter name: same rules as event name but no letter-start requirement.
-        ///     Returns null if the result is empty.
-        /// </summary>
         internal static string SanitizeParamName(string name)
         {
             if (string.IsNullOrEmpty(name)) return null;

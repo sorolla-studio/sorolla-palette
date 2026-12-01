@@ -104,16 +104,6 @@ namespace Sorolla.Palette
             }
         }
 
-        // Builds the QA bridge snapshot model. MUST run on the Unity main thread: it reads Palette
-        // surfaces (consent, ATT), PlayerPrefs/SharedPreferences (IABTCF), and the bridge arm state.
-        /// <summary>
-        ///     App Tracking Transparency status, or null off iOS (2026-07-23 platform-scoping pass). The ATT
-        ///     bridge answers a constant "authorized" on every other platform, so reporting it there stated an
-        ///     iOS-only fact about a build that can never prompt for it. Null rather than an omitted member:
-        ///     the JSON keeps its shape, and a reader sees an explicit "no value" instead of a plausible one.
-        ///     Moves in lockstep with the ATT row in the Vitals overlay - the two frontends must show the same
-        ///     state.
-        /// </summary>
         static string AttForSnapshot() =>
 #if UNITY_IOS
             Palette.AttString(Palette.AttStatus);
@@ -199,9 +189,6 @@ namespace Sorolla.Palette
             };
         }
 
-        // Union of keys Firebase knows (remote + in-app defaults) and keys registered via
-        // SetRemoteConfigDefaults, each resolved through the same tier order as the Palette getters.
-        // Verbose-independent: reads live adapter state, so it works in release (non-development) builds.
         static SorollaQaRcValue[] CaptureRemoteConfigValues()
         {
             var keys = new SortedSet<string>(FirebaseRemoteConfigAdapter.GetKnownKeys(), StringComparer.Ordinal);
@@ -239,8 +226,6 @@ namespace Sorolla.Palette
             return IsFullMode(config, snapshot) ? "full" : "prototype";
         }
 
-        // GDPR applicability derived from the resolved UMP consent status. NotApplicable is the UMP
-        // signal for a non-GDPR geography; Required/Obtained/Denied all mean GDPR applies.
         static string ConsentGeography(Adapters.ConsentStatus status)
         {
             switch (status)
@@ -334,9 +319,6 @@ namespace Sorolla.Palette
         static string FacebookAdapterStatus(Snapshot snapshot)
         {
 #if SOROLLA_FACEBOOK_ENABLED
-            // "ready" only when the Graph validation probe recorded Ready (AdapterStatusForSnapshot
-            // returns it). Init completing alone (FacebookInitialized) is NOT enough: a pending or
-            // never-returning probe reads "waiting", and a failing one reads "failed"/"warning".
             string outcome = AdapterStatusForSnapshot(snapshot.FacebookOutcome);
             if (outcome != null) return outcome;
             if (snapshot.FacebookFailed) return "failed";

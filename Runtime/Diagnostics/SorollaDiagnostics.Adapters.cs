@@ -40,11 +40,6 @@ namespace Sorolla.Palette
             }
         }
 
-        /// <summary>
-        ///     The ad facts a session accumulates, as opposed to the latest-outcome-per-vendor the state
-        ///     above keeps. A rewarded ad that loaded stays loaded for the session even after an
-        ///     interstitial outcome replaces MAX's latest state.
-        /// </summary>
         static void RecordAdLifecycle(AdapterDiagnosticOutcome outcome)
         {
             if (outcome.Vendor != AdapterDiagnosticVendor.Max) return;
@@ -80,8 +75,6 @@ namespace Sorolla.Palette
             }
         }
 
-        /// <summary>Adjust reports its verification answer as a typed code, so the state is read straight
-        /// off the channel rather than classified back out of the message text.</summary>
         static void RecordPurchaseVerificationOutcome(AdapterDiagnosticOutcome outcome)
         {
             if (outcome.Vendor != AdapterDiagnosticVendor.Adjust) return;
@@ -103,7 +96,6 @@ namespace Sorolla.Palette
             s_purchaseVerification = SafeDetail(outcome.Detail);
         }
 
-        /// <summary>A fetch has been attempted iff Remote Config has reported one either way.</summary>
         static bool RemoteConfigFetchSeen() =>
             s_remoteConfigOutcome.Code == "fetch_complete" || s_remoteConfigOutcome.Code == "fetch_failed";
 

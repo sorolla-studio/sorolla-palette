@@ -3,17 +3,8 @@ using UnityEngine.UIElements;
 
 namespace Sorolla.Palette.Editor.UI
 {
-    /// <summary>Icon + title + version line + Prototype|Full segmented mode switch, for the
-    /// window's top hero section.</summary>
     static class HeroHeader
     {
-        /// <summary>modeIsFull reflects the CURRENT mode (drives which segment renders filled).
-        /// onSwitchRequested fires only when the user clicks the INACTIVE segment - the caller owns
-        /// the actual switch flow (confirmation dialog + SorollaSettings.SetMode); clicking the
-        /// active segment is a no-op here, never invoking the callback. disabled dims the switch and
-        /// drops its click manipulator entirely (Play Mode blocks package resolution, so the switch is a
-        /// silent no-op there otherwise - F13.8, 2026-07-21 audit: dim/disable instead of silently
-        /// swallowing the click).</summary>
         internal static VisualElement Create(string title, string version, bool modeIsFull, Action onSwitchRequested, bool disabled = false)
         {
             var row = new VisualElement();
@@ -59,11 +50,6 @@ namespace Sorolla.Palette.Editor.UI
             fullSegment.AddToClassList("sorolla-mode-segment");
             fullSegment.AddToClassList(modeIsFull ? "sorolla-mode-segment-active" : "sorolla-mode-segment-inactive");
 
-            // Only the inactive segment can trigger a switch; clicking the already-active segment
-            // is a no-op (no manipulator registered on it at all, not just a guarded callback).
-            // Label defaults to PickingMode.Ignore (not interactive), so the clickable segment
-            // needs an explicit PickingMode.Position or ClickEvent never reaches it. disabled drops the
-            // manipulator entirely (dimmed above) instead of registering a callback that silently no-ops.
             if (!disabled)
             {
                 if (modeIsFull)

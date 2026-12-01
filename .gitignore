@@ -1,18 +1,10 @@
-# Sorolla Palette Package - .gitignore
-
-# Unity-generated meta files will be auto-generated
-# We'll commit the structure but Unity will handle meta files
-
-# Keep folders but ignore OS files
 .DS_Store
 Thumbs.db
 
-# IDE files
 .idea/
 .vscode/
 .tldr/
 
-# Internal files (keep locally, not on GitHub)
 .claude/
 CLAUDE.md
 CLAUDE.md.meta

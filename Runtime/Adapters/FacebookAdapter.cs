@@ -7,9 +7,6 @@ using Facebook.Unity;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Facebook SDK adapter. Use Sorolla API instead.
-    /// </summary>
     internal static class FacebookAdapter
     {
         const string Tag = "[Palette:FB]";
@@ -62,7 +59,7 @@ namespace Sorolla.Palette.Adapters
         public static void UpdateConsent(bool consent)
         {
             s_consent = consent;
-            if (!s_init) return; // will be applied in ApplyConsent() when init completes
+            if (!s_init) return;
             SetAdvertiserTrackingEnabled(consent);
             PaletteLog.Vital($"{Tag} SetAdvertiserTrackingEnabled({consent})");
         }
@@ -135,8 +132,6 @@ namespace Sorolla.Palette.Adapters
             FacebookRegistrationResult registration =
                 FacebookPlatformRegistration.Classify(result.RawResult, appId, CurrentGraphPlatform);
 
-            // Unverified absorbs what used to be two separate warnings (no app id proven, and no readable
-            // platform list): neither proves anything about registration, and they carried the same remedy.
             if (registration.Verdict == FacebookRegistrationVerdict.Unverified)
             {
                 string detail = string.IsNullOrEmpty(result.RawResult)
@@ -177,8 +172,6 @@ namespace Sorolla.Palette.Adapters
                    || detail.IndexOf("cert ", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        // Which platform this build is graded as. The Graph vocabulary itself (IPHONE / IPAD / ANDROID)
-        // lives solely in FacebookPlatformRegistration; only the human-facing name stays here.
 #if UNITY_IOS
         const FacebookPlatform CurrentGraphPlatform = FacebookPlatform.iOS;
 
@@ -218,7 +211,7 @@ namespace Sorolla.Palette.Adapters
 {
     internal static class FacebookAdapter
     {
-        #pragma warning disable CS0067 // Event is never used (stub for API compatibility)
+        #pragma warning disable CS0067
         public static event System.Action<bool> OnGameVisibilityChanged;
         #pragma warning restore CS0067
         internal static bool LastAdvertiserTrackingEnabled => false;

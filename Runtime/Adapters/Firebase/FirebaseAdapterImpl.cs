@@ -7,18 +7,11 @@ using UnityEngine.Scripting;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Firebase Analytics adapter implementation. Registered at runtime.
-    /// </summary>
     [Preserve]
     internal class FirebaseAdapterImpl : IFirebaseAdapter
     {
         const string Tag = "[Palette:Firebase]";
 
-        // GA4-reserved exact event NAMES are rejected upstream in the shared Palette validation gate
-        // (EventNameSanitizer.ReservedEventNames) so every vendor agrees (DR-14). Prefixes are still
-        // checked here as a defensive layer for the internal callers that reach FirebaseAdapter
-        // directly, bypassing the Palette gate (e.g. MAX ad telemetry, purchase quality events).
         static readonly string[] ReservedNamePrefixes = { "ga_", "google_", "firebase_" };
         readonly PendingActionQueue _pendingEvents = new PendingActionQueue();
         bool _adStorageConsent;
@@ -46,11 +39,6 @@ namespace Sorolla.Palette.Adapters
                         : LogLevel.Warning;
 
                     ApplyConsentSignals(_adStorageConsent, _adPersonalizationConsent, _analyticsConsent);
-                    // Never disable collection. SetAnalyticsCollectionEnabled(false) only strips
-                    // first_open's app-instance-id (making installs uncountable) and is unreliable
-                    // on iOS — Consent Mode (SetConsent) governs identifiers instead. Force-enable
-                    // to undo any persisted disabled state from prior SDK versions (the flag
-                    // persists across launches per Firebase docs).
                     FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
                     PaletteLog.Vital($"{Tag} Initialized (collection: on, analytics_consent: {_analyticsConsent}, ad_storage_consent: {_adStorageConsent}, ad_personalization_consent: {_adPersonalizationConsent}, verbose: {verboseLogging})");
                     AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseAnalytics, AdapterDiagnosticStatus.Ready,
@@ -64,7 +52,6 @@ namespace Sorolla.Palette.Adapters
                     AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseAnalytics, AdapterDiagnosticStatus.Failed,
                         "firebase_unavailable", "Firebase not available");
                     _initFailed = true;
-                    // Drop anything that queued between Initialize() and the failure callback.
                     _pendingEvents.Clear();
                 }
             });
@@ -81,7 +68,6 @@ namespace Sorolla.Palette.Adapters
 
         public void TrackEvent(string eventName, Dictionary<string, object> parameters)
         {
-            // Defensive copy - caller may modify dict after this call
             var paramsCopy = parameters != null ? new Dictionary<string, object>(parameters) : null;
 
             QueueOrExecute(() =>
@@ -117,13 +103,10 @@ namespace Sorolla.Palette.Adapters
         public void TrackProgressionEvent(string status, string p1, string p2, string p3, int score,
             Dictionary<string, object> extraParams)
         {
-            // Defensive copy
             var extraCopy = extraParams != null ? new Dictionary<string, object>(extraParams) : null;
 
             QueueOrExecute(() =>
             {
-                // GA4 spec: Start -> level_start, Complete -> level_end{success=1}, Fail -> level_end{success=0}.
-                // level_fail is NOT a GA4 event - the built-in Games > Levels report only aggregates level_end.
                 bool isStart = status == "start";
                 string eventName = isStart ? FirebaseAnalytics.EventLevelStart : FirebaseAnalytics.EventLevelEnd;
 
@@ -138,9 +121,6 @@ namespace Sorolla.Palette.Adapters
                     parameters.Add(new Parameter(FirebaseAnalytics.ParameterSuccess, success));
                 }
 
-                // Merge extra params (skip collisions with base params).
-                // Note: score is intentionally NOT attached to level_start/level_end - it's fired
-                // separately as post_score below to match the canonical GA4 shape.
                 if (extraCopy != null)
                 {
                     var reservedKeys = new HashSet<string>
@@ -153,8 +133,6 @@ namespace Sorolla.Palette.Adapters
                 FirebaseAnalytics.LogEvent(eventName, parameters.ToArray());
                 RecordDispatchAccepted(eventName);
 
-                // Canonical GA4 score routing: post_score is its own event with just the score.
-                // Studios join to neighboring level_end via session_id in BigQuery if they need it.
                 if (!isStart && score > 0)
                 {
                     FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventPostScore,
@@ -167,18 +145,10 @@ namespace Sorolla.Palette.Adapters
         public void TrackResourceEvent(string flowType, string currency, float amount, string itemType, string itemId,
             Dictionary<string, object> extraParams)
         {
-            // Defensive copy
             var extraCopy = extraParams != null ? new Dictionary<string, object>(extraParams) : null;
 
             QueueOrExecute(() =>
             {
-                // GA4 spec: earn_virtual_currency canonical params are virtual_currency_name + value
-                // only; spend_virtual_currency additionally supports item_name. We respect that
-                // asymmetry instead of stuffing item_name onto earn. The EconomySource/Sink enum
-                // (itemType) and the granular itemId go to direction-specific custom params so
-                // analysts can segment without abusing the canonical item_name slot on earn:
-                //   earn  -> source (=enum), source_item (=itemId, only when caller supplied one)
-                //   spend -> item_name (=itemId, canonical), sink (=enum)
                 bool isSource = flowType == "source";
                 string eventName = isSource
                     ? FirebaseAnalytics.EventEarnVirtualCurrency
@@ -242,8 +212,6 @@ namespace Sorolla.Palette.Adapters
 
         public void SetUserProperty(string name, string value)
         {
-            // GA4 limits: name <= 24 chars, value <= 36 chars, name cannot start with reserved prefixes.
-            // Names starting with ga_/google_/firebase_/_ are dropped server-side anyway - drop here too with a warning.
             if (string.IsNullOrEmpty(name))
             {
                 PaletteLog.Warning($"{Tag} SetUserProperty: empty name - dropped");
@@ -292,12 +260,9 @@ namespace Sorolla.Palette.Adapters
                 new Parameter(FirebaseAnalytics.ParameterCurrency, currency ?? "USD"),
             };
 
-            // AppLovin revenuePrecision (publisher_defined | exact | estimated | undefined | "");
-            // attach only when present so revenue can be filtered by estimate quality (DR-06).
             if (!string.IsNullOrEmpty(revenuePrecision))
                 parameters.Add(new Parameter("revenue_precision", revenuePrecision));
 
-            // The game's label for the spot that showed the ad, echoed by MAX's revenue callback.
             if (!string.IsNullOrEmpty(placement))
                 parameters.Add(new Parameter("placement", placement));
 
@@ -307,11 +272,6 @@ namespace Sorolla.Palette.Adapters
 
         public void TrackPurchase(string productId, double price, string currency, string transactionId, string storeEnvironment) => QueueOrExecute(() =>
         {
-            // GA4 canonical purchase shape requires items[] with item_id + price + quantity for
-            // the Monetization > In-app purchases per-product revenue breakdown to populate.
-            // Spec: https://developers.google.com/analytics/devguides/collection/ga4/reference/events#purchase
-            // Without price+quantity, total revenue flows via top-level `value` but per-product
-            // drill-down in GA4 is degraded.
             var items = new IDictionary<string, object>[]
             {
                 new Dictionary<string, object>
@@ -322,9 +282,6 @@ namespace Sorolla.Palette.Adapters
                 },
             };
 
-            // store_environment lets GA4/BQ filter sandbox/TestFlight revenue from client-side
-            // purchase telemetry. It is a StoreKit JWS-sourced client label on iOS, not receipt
-            // verification; "unknown" on Android, where client-side sandbox detection is not reliable.
             FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventPurchase, new Parameter(FirebaseAnalytics.ParameterCurrency, currency ?? "USD"),
                 new Parameter(FirebaseAnalytics.ParameterValue, price), new Parameter(FirebaseAnalytics.ParameterTransactionID, transactionId ?? ""),
                 new Parameter("store_environment", storeEnvironment ?? "unknown"),
@@ -340,22 +297,6 @@ namespace Sorolla.Palette.Adapters
             FirebaseAdapter.RegisterImpl(new FirebaseAdapterImpl());
         }
 
-        /// <summary>
-        ///     Sets Firebase Consent Mode v2 signals. The three axes are decoupled:
-        ///     <list type="bullet">
-        ///       <item><paramref name="analyticsConsent"/> gates analytics_storage (granted unless the
-        ///       user is a confirmed GDPR decline) so installs/first_open stay countable.</item>
-        ///       <item><paramref name="adStorageConsent"/> gates ad_storage and follows the GDPR/UMP
-        ///       decision (granted only once the CMP resolves).</item>
-        ///       <item><paramref name="adPersonalizationConsent"/> gates ad_personalization AND
-        ///       ad_user_data. On iOS this additionally requires ATT authorization: personalized ads
-        ///       need BOTH GDPR consent AND ATT, so an ATT-denied user is reported non-personalized
-        ///       (Firebase sets non_personalized_ads=1) even when GDPR consent was granted.</item>
-        ///     </list>
-        ///     All four signals are re-asserted together every call, which preserves the stored
-        ///     ad_personalization choice across an analytics/ad_storage toggle. Collection itself is
-        ///     never toggled here — see Initialize.
-        /// </summary>
         static void ApplyConsentSignals(bool adStorageConsent, bool adPersonalizationConsent, bool analyticsConsent)
         {
             Firebase.Analytics.ConsentStatus analyticsStatus = analyticsConsent
@@ -382,7 +323,6 @@ namespace Sorolla.Palette.Adapters
 
         void FlushPendingEvents()
         {
-            // Catch-continue per event so one vendor/SDK throw can't strand the rest of the queue (DR-38).
             _pendingEvents.Flush(e =>
             {
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseAnalytics,
@@ -395,17 +335,11 @@ namespace Sorolla.Palette.Adapters
         void QueueOrExecute(Action action)
         {
             if (IsReady) { action(); return; }
-            // Init completes and the queue flushes on the main thread; an early call from a vendor
-            // thread joins it there, so it cannot land in the queue after the flush.
             if (!MainThread.IsCurrent) { MainThread.Post(() => QueueOrExecute(action)); return; }
             if (_initFailed)
             {
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.FirebaseAnalytics, AdapterDiagnosticStatus.DispatchDropped,
                     "init_failed_drop", "Firebase init failed - dropping analytics event");
-                // Firebase permanently unavailable — drop (queueing would leak). Warn once so the
-                // loss is visible: such events still show in Sorolla Vitals (recorded before the
-                // Firebase hand-off) but never reach Firebase, which reads as "in the game, not in
-                // Firebase realtime". Usual root cause: missing GoogleService-Info.plist / deps.
                 PaletteLog.WarningOnce("firebase.event_dropped_init_failed",
                     $"{Tag} Firebase init failed — dropping analytics events. They appear in Sorolla Vitals but will NOT reach Firebase. Check GoogleService-Info.plist and Firebase dependencies.");
                 return;
@@ -421,10 +355,6 @@ namespace Sorolla.Palette.Adapters
 
         #region Helpers
 
-        /// <summary>
-        ///     Build deterministic level_name from progression parts.
-        ///     e.g. ("World3", "Level12", null) -> "world3_level12"
-        /// </summary>
         static string BuildCanonicalLevelName(string p1, string p2, string p3)
         {
             if (string.IsNullOrEmpty(p1)) return "";
@@ -434,13 +364,8 @@ namespace Sorolla.Palette.Adapters
             return name;
         }
 
-        /// <summary>
-        ///     Convert a Dictionary param value to a Firebase Parameter.
-        ///     Only supports: string, int, long, float, double, bool, enum.
-        /// </summary>
         static Parameter ToFirebaseParameter(string key, object value)
         {
-            // Sanitize param name
             string sanitizedKey = EventNameSanitizer.SanitizeParamName(key);
             if (sanitizedKey == null) return null;
 
@@ -453,13 +378,10 @@ namespace Sorolla.Palette.Adapters
                 double d => new Parameter(sanitizedKey, d),
                 bool b => new Parameter(sanitizedKey, b ? 1L : 0L),
                 Enum e => new Parameter(sanitizedKey, e.ToString()),
-                _ => null, // Should not reach here - Palette validates before calling
+                _ => null,
             };
         }
 
-        /// <summary>
-        ///     Build Firebase Parameter array from validated dictionary.
-        /// </summary>
         static Parameter[] BuildFirebaseParams(Dictionary<string, object> parameters)
         {
             var result = new List<Parameter>(parameters.Count);
@@ -472,9 +394,6 @@ namespace Sorolla.Palette.Adapters
             return result.ToArray();
         }
 
-        /// <summary>
-        ///     Merge extra params into an existing parameter list, skipping reserved keys.
-        /// </summary>
         static void MergeExtraParams(List<Parameter> target, Dictionary<string, object> extra,
             HashSet<string> reservedKeys)
         {
@@ -497,13 +416,9 @@ namespace Sorolla.Palette.Adapters
 
         static string SanitizeEventName(string name)
         {
-            // Shared GA4 normalization (separators -> '_', strip invalid, lowercase, letter-start, max 40).
             string finalName = EventNameSanitizer.SanitizeEventName(name);
             if (finalName == null) return null;
 
-            // Firebase/GA4-specific defensive rejection for direct callers that bypass the Palette
-            // gate: reserved prefixes are silently dropped server-side, so drop here too and warn.
-            // (Exact reserved names are handled by the shared gate, see ReservedNamePrefixes comment.)
             for (int i = 0; i < ReservedNamePrefixes.Length; i++)
             {
                 if (finalName.StartsWith(ReservedNamePrefixes[i]))

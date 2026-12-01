@@ -2,9 +2,6 @@ using System;
 
 namespace Sorolla.Palette.Adapters
 {
-    /// <summary>
-    ///     Interface for Firebase Crashlytics adapter implementation.
-    /// </summary>
     internal interface IFirebaseCrashlyticsAdapter
     {
         bool IsReady { get; }
@@ -15,9 +12,6 @@ namespace Sorolla.Palette.Adapters
         void SetCustomKey(string key, string value);
     }
 
-    /// <summary>
-    ///     Firebase Crashlytics adapter. Delegates to implementation when available.
-    /// </summary>
     internal static class FirebaseCrashlyticsAdapter
     {
         const string Tag = "[Palette:Crashlytics]";

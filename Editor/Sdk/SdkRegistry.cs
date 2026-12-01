@@ -2,9 +2,6 @@ using System.Collections.Generic;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     Unique identifier for each SDK
-    /// </summary>
     public enum SdkId
     {
         GameAnalytics,
@@ -18,36 +15,22 @@ namespace Sorolla.Palette.Editor
         FirebaseRemoteConfig
     }
 
-    /// <summary>
-    ///     SDK requirement level
-    /// </summary>
     public enum SdkRequirement
     {
-        /// <summary>Required in both modes</summary>
         Core,
-        /// <summary>Required only in Prototype mode</summary>
         PrototypeOnly,
-        /// <summary>Required only in Full mode, uninstalled in Prototype</summary>
         FullOnly,
-        /// <summary>Required in Full mode, optional in Prototype (never uninstalled)</summary>
         FullRequired,
-        /// <summary>Optional in all modes</summary>
         Optional
     }
 
-    /// <summary>
-    ///     Metadata for a single SDK. Immutable to prevent accidental mutation.
-    /// </summary>
     public readonly struct SdkInfo
     {
         public readonly SdkId Id;
         public readonly string Name;
         public readonly string PackageId;
-        /// <summary>Version for OpenUPM packages (null = use InstallUrl instead)</summary>
         public readonly string Version;
-        /// <summary>Git URL for packages not on OpenUPM (null = use PackageId@Version)</summary>
         public readonly string InstallUrl;
-        /// <summary>OpenUPM scope required for this package (null = no scope needed)</summary>
         public readonly string Scope;
         public readonly string[] DetectionAssemblies;
         public readonly string[] DetectionTypes;
@@ -75,7 +58,6 @@ namespace Sorolla.Palette.Editor
             Scope = scope;
         }
 
-        /// <summary>Get the dependency value for manifest.json</summary>
         public string DependencyValue => !string.IsNullOrEmpty(InstallUrl) ? InstallUrl : Version;
 
         public bool IsRequiredFor(bool isPrototype) => Requirement switch
@@ -91,19 +73,12 @@ namespace Sorolla.Palette.Editor
         {
             SdkRequirement.PrototypeOnly => !isPrototype,
             SdkRequirement.FullOnly => isPrototype,
-            // FullRequired: never uninstall (optional in Proto)
             _ => false
         };
     }
 
-    /// <summary>
-    ///     Single source of truth for all SDK metadata and versions.
-    /// </summary>
     public static class SdkRegistry
     {
-        // ============================================================
-        // VERSION CONSTANTS - Update these when upgrading SDK versions
-        // ============================================================
         public const string EDM_VERSION = "1.2.189";
         public const string GA_VERSION = "8.2.0";
         public const string MAX_VERSION = "8.6.4";
@@ -132,9 +107,6 @@ namespace Sorolla.Palette.Editor
                 version: GA_VERSION,
                 scope: "com.gameanalytics"
             ),
-            // Names dropped the "SDK" suffix (F13.3, 2026-07-21 audit) to match GameAnalytics/Firebase/
-            // AppLovin MAX's plain vendor-name style - "Facebook SDK"/"Adjust SDK" were the only two
-            // outliers rendering an inconsistent vocabulary in the same row list.
             [SdkId.Facebook] = new SdkInfo(
                 id: SdkId.Facebook,
                 name: "Facebook",
@@ -201,9 +173,6 @@ namespace Sorolla.Palette.Editor
             )
         };
 
-        /// <summary>
-        ///     Get SDKs required for a mode
-        /// </summary>
         public static IEnumerable<SdkInfo> GetRequired(bool isPrototype)
         {
             foreach (var sdk in All.Values)
@@ -211,9 +180,6 @@ namespace Sorolla.Palette.Editor
                     yield return sdk;
         }
 
-        /// <summary>
-        ///     Get SDKs that should be uninstalled for a mode
-        /// </summary>
         public static IEnumerable<SdkInfo> GetToUninstall(bool isPrototype)
         {
             foreach (var sdk in All.Values)

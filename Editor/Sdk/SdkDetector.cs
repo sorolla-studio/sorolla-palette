@@ -3,14 +3,8 @@ using System.Linq;
 
 namespace Sorolla.Palette.Editor
 {
-    /// <summary>
-    ///     SDK installation detection
-    /// </summary>
     public static class SdkDetector
     {
-        /// <summary>
-        ///     Check if an SDK is installed
-        /// </summary>
         public static bool IsInstalled(SdkId id)
         {
             if (!SdkRegistry.All.TryGetValue(id, out var info))
@@ -19,17 +13,11 @@ namespace Sorolla.Palette.Editor
             return CheckTypes(info.DetectionTypes) || CheckAssemblies(info.DetectionAssemblies);
         }
 
-        /// <summary>
-        ///     Check if an SDK is installed (by info)
-        /// </summary>
         public static bool IsInstalled(SdkInfo info)
         {
             return CheckTypes(info.DetectionTypes) || CheckAssemblies(info.DetectionAssemblies);
         }
 
-        /// <summary>
-        ///     Check if all required SDKs for a mode are installed
-        /// </summary>
         public static bool AreAllRequiredInstalled(bool isPrototype)
         {
             foreach (var sdk in SdkRegistry.GetRequired(isPrototype))

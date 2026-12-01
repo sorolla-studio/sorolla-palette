@@ -35,10 +35,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual(24, ReadinessChecks.All.Select(check => check.Id).Distinct().Count());
         }
 
-        /// <summary>
-        ///     A required check that produced nothing must SAY so and hand the studio a bounded action -
-        ///     an empty pending row with no text was the shape that read as "still working on it" forever.
-        /// </summary>
         [Test]
         public void RequiredMissingEvidence_IsIncomplete_AndStatesTheResidueWithAnAction()
         {
@@ -52,10 +48,6 @@ namespace Sorolla.Palette.Editor.Tests
             StringAssert.Contains("Copy Report", row.Findings[0].Fix);
         }
 
-        /// <summary>
-        ///     A producer skip is an ABSENCE of verdict. Where the catalog says the fact is required, it
-        ///     used to arrive as an affirmative Pass and count toward green.
-        /// </summary>
         [Test]
         public void SkippedOnARequiredRow_IsIncomplete_NotAPass()
         {
@@ -71,16 +63,10 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsFalse(row.Informational);
             Assert.AreEqual(0, report.PassCount, "a skipped required check must not count toward green");
             Assert.AreEqual(ReadinessOutcome.Incomplete, report.Outcome);
-            // The skip message IS the studio's instruction, so it becomes the action. A state the studio
-            // caused must never be answered with "send a report to Sorolla".
             Assert.AreEqual("Select Android or iOS to check this", row.Findings[0].Fix);
             StringAssert.DoesNotContain("Sorolla", row.Findings[0].Fix);
         }
 
-        /// <summary>
-        ///     A row nothing reported on never voted, so neither renderer may print it as a pass - it
-        ///     carries the model's default Pass outcome only because there is nothing to derive from.
-        /// </summary>
         [Test]
         public void RowsThatNeverVoted_AreLabelledByDisposition_NotAsPass()
         {
@@ -97,10 +83,6 @@ namespace Sorolla.Palette.Editor.Tests
             StringAssert.Contains("[OptionalSkipped] build.gameanalytics_resource_whitelist", text);
         }
 
-        /// <summary>
-        ///     The same skip on a row nothing required stays a neutral notice, and still counts as one of
-        ///     the passing evaluated rows in the header counts.
-        /// </summary>
         [Test]
         public void SkippedOnAnOptionalRow_StaysInformational_AndCountsAsPass()
         {
@@ -115,11 +97,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual(1, report.PassCount);
         }
 
-        /// <summary>
-        ///     An observation against a gate that does not apply here is DISCARDED, and discarding it must
-        ///     also mean it cannot fail the report - the reason grading reads this model and not the raw
-        ///     producer results.
-        /// </summary>
         [Test]
         public void ObservationOnANotApplicableRow_IsDiscarded_AndCannotFail()
         {
@@ -138,10 +115,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual(0, report.FailCount);
         }
 
-        /// <summary>
-        ///     One check that threw names itself, grades Incomplete because evaluation failed rather than
-        ///     the integration being proven broken, and never grades as a failure.
-        /// </summary>
         [Test]
         public void ThrownCheckReportedUnverifiable_IsIncompleteAndNonFailing()
         {
@@ -169,11 +142,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual(ReadinessOutcome.Fail, ReadinessEvaluator.Evaluate(Context(), results).Outcome);
         }
 
-        /// <summary>
-        ///     The row takes the worst finding, but every finding SURVIVES with the fix it was paired with.
-        ///     The old shape kept one result and dropped the rest, so a check that observed three problems
-        ///     handed the studio one line and one action.
-        /// </summary>
         [Test]
         public void SeveralFindingsForOneCheck_AllSurviveWithTheirOwnFix()
         {
@@ -196,16 +164,11 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual("no purchase event token", row.Findings[1].Evidence);
             Assert.AreEqual("add the purchase token", row.Findings[1].Fix);
 
-            // ...and both reach the copied report, which renders the same collection.
             string text = GreenlightReportExport.ToText(report);
             StringAssert.Contains("paste the AdMob id", text);
             StringAssert.Contains("add the purchase token", text);
         }
 
-        /// <summary>
-        ///     A multi-line diagnosis is evidence, not decoration: the lines after the first used to be
-        ///     dropped on the way into the row.
-        /// </summary>
         [Test]
         public void MultiLineEvidence_IsNotTruncatedToItsFirstLine()
         {
@@ -249,12 +212,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsTrue(row.Informational);
         }
 
-        /// <summary>
-        ///     The requirement reason is printed verbatim in the studio-facing report, so it must describe
-        ///     the mode the report was produced in. A Core capability is required in BOTH modes; the reason
-        ///     was hardcoded to "required in Full mode" regardless, which told every Prototype report that a
-        ///     Core row was a Full-mode obligation it could ignore.
-        /// </summary>
         [Test]
         public void CoreCapability_InPrototype_StatesItIsRequiredInBothModes()
         {
@@ -268,7 +225,6 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.AreEqual("required in both modes", row.RequirementReason);
         }
 
-        /// <summary>Full mode keeps the Full-mode wording - the fix is mode-aware, not a blanket rename.</summary>
         [Test]
         public void CoreCapability_InFullMode_KeepsFullModeWording()
         {

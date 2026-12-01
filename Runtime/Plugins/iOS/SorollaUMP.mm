@@ -1,9 +1,5 @@
 #import <UserMessagingPlatform/UserMessagingPlatform.h>
 
-// Google UMP bridge: the consent information update, the consent form when UMP requires one, and the
-// privacy options form. UMP methods must be called on the main thread, which is where Unity calls these.
-// The callback receives NULL on success, else the error description, always on the main queue.
-
 typedef void (*UMPCallback)(const char *error);
 
 static void SorollaUMP_Complete(UMPCallback callback, NSError *error) {
@@ -23,7 +19,6 @@ void _SorollaUMP_Gather(UMPCallback callback) {
             SorollaUMP_Complete(callback, updateError);
             return;
         }
-        // The header requires the main queue for the form call but names no queue for this handler.
         dispatch_async(dispatch_get_main_queue(), ^{
             [UMPConsentForm loadAndPresentIfRequiredFromViewController:nil
                                                      completionHandler:^(NSError *formError) {
@@ -45,4 +40,4 @@ void _SorollaUMP_ShowPrivacyOptions(UMPCallback callback) {
     }];
 }
 
-} // extern "C"
+}
