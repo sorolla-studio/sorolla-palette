@@ -23,5 +23,17 @@
         "UNITY_INCLUDE_TESTS"
     ],
     "optionalUnityReferences": [],
-    "noEngineReferences": false
+    "noEngineReferences": false,
+    "versionDefines": [
+        {
+            "name": "com.applovin.mediation.ads",
+            "expression": "",
+            "define": "SOROLLA_MAX_ENABLED"
+        },
+        {
+            "name": "com.adjust.sdk",
+            "expression": "",
+            "define": "SOROLLA_ADJUST_ENABLED"
+        }
+    ]
 }

@@ -367,8 +367,8 @@ Palette.Economy.Earn(CurrencyId.Coins, 50, EconomySource.DailyReward, itemId: "d
 
 ### Ad Revenue
 ```
-Palette.ShowRewardedAd(onComplete, onFailed)
-    └── MaxAdapter.ShowRewardedAd(onComplete, onFailed)
+Palette.ShowRewardedAd([placement,] onComplete, onFailed)
+    └── MaxAdapter.ShowRewardedAd(placement, onComplete, onFailed)
         └── OnAdRevenuePaidEvent
             ├── AdjustAdapter.TrackAdRevenue()
             ├── FirebaseAdapter.TrackAdImpression()

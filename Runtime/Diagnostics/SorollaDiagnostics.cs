@@ -318,7 +318,7 @@ namespace Sorolla.Palette
         // it reflects real dispatch regardless of log verbosity (the old "TrackAdRevenue:" log-sniff
         // only fired on Verbose/debug builds, so release builds always read "No revenue callback
         // observed") and regardless of which revenue vendors are installed (DR-09).
-        internal static void RecordAdRevenue(string network, double revenue, string currency, string adFormat, string revenuePrecision = null)
+        internal static void RecordAdRevenue(string network, double revenue, string currency, string adFormat, string revenuePrecision = null, string placement = null)
         {
             lock (s_lock)
             {
@@ -332,6 +332,8 @@ namespace Sorolla.Palette
                 };
                 if (!string.IsNullOrEmpty(revenuePrecision))
                     parameters["revenue_precision"] = revenuePrecision;
+                if (!string.IsNullOrEmpty(placement))
+                    parameters["placement"] = placement;
                 EnqueueEvent("ads", "ad_revenue", parameters);
             }
         }
@@ -340,7 +342,7 @@ namespace Sorolla.Palette
         {
             // MAX reports fullscreen revenue off the main thread; the event log reads the Unity clock.
             if (!MainThread.IsCurrent) { MainThread.Post(() => RecordAdRevenue(info)); return; }
-            RecordAdRevenue(info.Network, info.Revenue, info.Currency, info.AdFormat, info.RevenuePrecision);
+            RecordAdRevenue(info.Network, info.Revenue, info.Currency, info.AdFormat, info.RevenuePrecision, info.Placement);
         }
 
         internal static void ClearEventLog()

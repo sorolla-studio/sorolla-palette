@@ -19,7 +19,7 @@ namespace Sorolla.Palette.Adapters
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         [Preserve]
-        static void Capture()
+        internal static void Capture()
         {
             s_context = SynchronizationContext.Current;
             s_threadId = Thread.CurrentThread.ManagedThreadId;

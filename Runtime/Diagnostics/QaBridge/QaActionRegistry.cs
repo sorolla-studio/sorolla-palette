@@ -25,6 +25,8 @@ namespace Sorolla.Palette
         internal const string EconomyEarn = "economy_earn";
         internal const string EconomySpend = "economy_spend";
 
+        enum QaAdPlacement { QaRewarded, QaInterstitial }
+
         readonly struct Registration
         {
             public readonly string Name;
@@ -103,14 +105,14 @@ namespace Sorolla.Palette
 
         static void DoShowRewarded()
         {
-            Palette.ShowRewardedAd(
+            Palette.ShowRewardedAd(QaAdPlacement.QaRewarded,
                 () => SorollaDiagnostics.RecordEventDispatch("vitals", "test_rewarded_complete"),
                 () => SorollaDiagnostics.RecordEventDispatch("vitals", "test_rewarded_failed"));
         }
 
         static void DoShowInterstitial()
         {
-            Palette.ShowInterstitialAd(
+            Palette.ShowInterstitialAd(QaAdPlacement.QaInterstitial,
                 () => SorollaDiagnostics.RecordEventDispatch("vitals", "test_interstitial_complete"),
                 () => SorollaDiagnostics.RecordEventDispatch("vitals", "test_interstitial_failed"));
         }

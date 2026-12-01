@@ -335,7 +335,8 @@ public static void SetCrashlyticsKey(string key, bool value)
 | `System.Boolean` | *value* |
 
 #### ShowRewardedAd(Action, Action)
-Show rewarded ad
+Show a rewarded ad. `onComplete` fires when the player earns the reward,
+`onFailed` when the ad cannot be shown.
 
 ```csharp title="Declaration"
 public static void ShowRewardedAd(Action onComplete, Action onFailed)
@@ -348,9 +349,38 @@ public static void ShowRewardedAd(Action onComplete, Action onFailed)
 | `System.Action` | *onComplete* |
 | `System.Action` | *onFailed* |
 
+#### ShowRewardedAd&lt;TPlacement&gt;(TPlacement, Action, Action)
+Show a rewarded ad and report its revenue under `placement`, a member of an enum
+the game defines (one member per spot in the game that shows ads). The member name becomes the
+snake_case label MAX, Adjust and Firebase report: `LevelFailContinue` is
+`level_fail_continue`. Renaming a shipped member splits its revenue history. A value that
+is not one named member (an undefined cast, an alias, a [Flags] enum) logs a warning and the ad
+still shows, unlabeled.
+
+```csharp title="Declaration"
+public static void ShowRewardedAd<TPlacement>(TPlacement placement, Action onComplete, Action onFailed) where TPlacement : struct, Enum
+```
+
+###### Example
+
+```csharp
+enum AdSpot { LevelFailContinue, DoubleCoins }
+Palette.ShowRewardedAd(AdSpot.LevelFailContinue, Revive, ShowGameOver);
+```
+
+###### Parameters
+
+| Type | Name |
+|:--- |:--- |
+| `<TPlacement>` | *placement* |
+| `System.Action` | *onComplete* |
+| `System.Action` | *onFailed* |
+
+###### Type Parameters
+* `TPlacement`
 #### ShowInterstitialAd(Action, Action)
-Show an interstitial ad. &lt;code class="paramref"&gt;onComplete&lt;/code&gt; fires after the user
-dismisses the ad. &lt;code class="paramref"&gt;onFailed&lt;/code&gt; fires when the ad cannot be
+Show an interstitial ad. `onComplete` fires after the user
+dismisses the ad. `onFailed` fires when the ad cannot be
 shown (no fill, display error at runtime, ad subsystem unavailable). Exactly
 one of the two callbacks fires per call — studios must handle failure to keep
 game flow alive when interstitials no-fill.
@@ -366,6 +396,24 @@ public static void ShowInterstitialAd(Action onComplete, Action onFailed)
 | `System.Action` | *onComplete* |
 | `System.Action` | *onFailed* |
 
+#### ShowInterstitialAd&lt;TPlacement&gt;(TPlacement, Action, Action)
+Show an interstitial ad and report its revenue under `placement`. Same label rules as the rewarded
+overload, same callbacks as the overload without a placement.
+
+```csharp title="Declaration"
+public static void ShowInterstitialAd<TPlacement>(TPlacement placement, Action onComplete, Action onFailed) where TPlacement : struct, Enum
+```
+
+###### Parameters
+
+| Type | Name |
+|:--- |:--- |
+| `<TPlacement>` | *placement* |
+| `System.Action` | *onComplete* |
+| `System.Action` | *onFailed* |
+
+###### Type Parameters
+* `TPlacement`
 #### ShowMediationDebugger()
 Opens AppLovin's Mediation Debugger — an in-app modal listing every
 integrated ad network, its adapter SDK version, config status, and
@@ -385,7 +433,7 @@ public static void ShowCreativeDebugger()
 ```
 #### WaitForRemoteConfig(float, RemoteConfigStatus)
 Completes true as soon as `RemoteConfigStatus` reaches
-&lt;code class="paramref"&gt;minStatus&lt;/code&gt;, or false after &lt;code class="paramref"&gt;timeoutSeconds&lt;/code&gt;
+`minStatus`, or false after `timeoutSeconds`
 (a timeout of 0 or less waits indefinitely).
 Typical gate before gameplay start: `await Palette.WaitForRemoteConfig(5f)`.
 Devices that have fetched before pass instantly via the disk cache.
@@ -408,7 +456,7 @@ public static Task<bool> WaitForRemoteConfig(float timeoutSeconds = 5, RemoteCon
 #### GetRemoteConfig(string, string)
 Get Remote Config string value. Resolution order, identical for every type:
 Firebase (remote, cached, or registered in-app default) -&gt; GameAnalytics -&gt;
-defaults registered via `SetRemoteConfigDefaults(System.Collections.Generic.Dictionary%7bSystem.String%2cSystem.Object%7d)` -&gt; &lt;code class="paramref"&gt;defaultValue&lt;/code&gt;.
+defaults registered via `SetRemoteConfigDefaults(System.Collections.Generic.Dictionary%7bSystem.String%2cSystem.Object%7d)` -&gt; `defaultValue`.
 
 ```csharp title="Declaration"
 public static string GetRemoteConfig(string key, string defaultValue = "")

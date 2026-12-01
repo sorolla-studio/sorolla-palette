@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `Palette.ShowRewardedAd(placement, onComplete, onFailed)` and `Palette.ShowInterstitialAd(placement, onComplete, onFailed)`:
+  pass a member of your own enum to report revenue per ad spot. The snake_case label reaches AppLovin MAX
+  (Ad Placement), Adjust ad revenue, and the Firebase `ad_impression`, `ad_show_requested` and `ad_show_failed`
+  events as `placement`. See the ads guide.
+
 ### Removed
 
 - QA bridge snapshot `consent.form_shown_this_session`. Only the privacy options form set it, so it read false

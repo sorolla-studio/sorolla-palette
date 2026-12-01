@@ -49,8 +49,8 @@ namespace Sorolla.Palette.Adapters
         event Action OnSdkInitialized;
 
         void Initialize(string rewardedId, string interstitialId, string bannerId, bool verboseLogging = false);
-        void ShowRewardedAd(Action onComplete, Action onFailed);
-        void ShowInterstitialAd(Action onComplete, Action onFailed);
+        void ShowRewardedAd(string placement, Action onComplete, Action onFailed);
+        void ShowInterstitialAd(string placement, Action onComplete, Action onFailed);
         void UpdateConsent(bool consent);
         void ShowMediationDebugger();
         void ShowCreativeDebugger();
@@ -133,8 +133,22 @@ namespace Sorolla.Palette.Adapters
 
         internal static event Action<MaxAdRevenueInfo> OnAdRevenueTracked;
 
+        /// <summary>
+        ///     Fans one paid impression out to diagnostics, Adjust and Firebase, on the calling thread: MAX reports
+        ///     fullscreen revenue on a background thread while Unity is paused.
+        /// </summary>
         internal static void RecordAdRevenue(MaxAdRevenueInfo info)
         {
+            // MAX returns Revenue = -1 when the impression has no valid revenue (error or test mode,
+            // per AppLovin docs). Forwarding it would push negative revenue into Adjust/Firebase/
+            // downstream analytics and corrupt ROAS, so drop the fan-out and warn with the raw value.
+            if (info.Revenue < 0)
+            {
+                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
+                    "revenue_unavailable", "Ad revenue unavailable - skipping revenue fan-out");
+                PaletteLog.Warning($"{Tag} Ad revenue unavailable (revenue={info.Revenue}, network={info.Network}, format={info.AdFormat}) - skipping revenue fan-out.");
+                return;
+            }
             OnAdRevenueTracked?.Invoke(info);
         }
 
@@ -150,18 +164,18 @@ namespace Sorolla.Palette.Adapters
             }
         }
 
-        public static void ShowRewardedAd(Action onComplete, Action onFailed)
+        public static void ShowRewardedAd(string placement, Action onComplete, Action onFailed)
         {
             if (s_impl != null)
-                s_impl.ShowRewardedAd(onComplete, onFailed);
+                s_impl.ShowRewardedAd(placement, onComplete, onFailed);
             else
                 onFailed?.Invoke();
         }
 
-        public static void ShowInterstitialAd(Action onComplete, Action onFailed)
+        public static void ShowInterstitialAd(string placement, Action onComplete, Action onFailed)
         {
             if (s_impl != null)
-                s_impl.ShowInterstitialAd(onComplete, onFailed);
+                s_impl.ShowInterstitialAd(placement, onComplete, onFailed);
             else
                 onFailed?.Invoke();
         }

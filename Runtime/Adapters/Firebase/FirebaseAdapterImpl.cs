@@ -280,9 +280,9 @@ namespace Sorolla.Palette.Adapters
             });
         }
 
-        public void TrackAdImpression(string adPlatform, string adSource, string adFormat, string adUnitName, double revenue, string currency, string revenuePrecision) => QueueOrExecute(() =>
+        public void TrackAdImpression(string adPlatform, string adSource, string adFormat, string adUnitName, double revenue, string currency, string revenuePrecision, string placement) => QueueOrExecute(() =>
         {
-            var parameters = new List<Parameter>(7)
+            var parameters = new List<Parameter>(8)
             {
                 new Parameter(FirebaseAnalytics.ParameterAdPlatform, adPlatform ?? ""),
                 new Parameter(FirebaseAnalytics.ParameterAdSource, adSource ?? ""),
@@ -296,6 +296,10 @@ namespace Sorolla.Palette.Adapters
             // attach only when present so revenue can be filtered by estimate quality (DR-06).
             if (!string.IsNullOrEmpty(revenuePrecision))
                 parameters.Add(new Parameter("revenue_precision", revenuePrecision));
+
+            // The game's label for the spot that showed the ad, echoed by MAX's revenue callback.
+            if (!string.IsNullOrEmpty(placement))
+                parameters.Add(new Parameter("placement", placement));
 
             FirebaseAnalytics.LogEvent(FirebaseAnalytics.EventAdImpression, parameters.ToArray());
             RecordDispatchAccepted(FirebaseAnalytics.EventAdImpression);

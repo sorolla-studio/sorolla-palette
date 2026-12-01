@@ -748,42 +748,29 @@ namespace Sorolla.Palette
 
 #endif
 
-        /// <summary>Show rewarded ad</summary>
-        public static void ShowRewardedAd(Action onComplete, Action onFailed)
-        {
-            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_requested", new Dictionary<string, object>
-            {
-                { "ad_format", "rewarded" },
-            });
-#if SOROLLA_MAX_ENABLED && APPLOVIN_MAX_INSTALLED
-            MaxAdapter.ShowRewardedAd(
-                () =>
-                {
-                    SorollaDiagnostics.RecordEventDispatch("ads", "rewarded_ad_completed", new Dictionary<string, object>
-                    {
-                        { "ad_format", "rewarded" },
-                    });
-                    onComplete?.Invoke();
-                },
-                () =>
-                {
-                    SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", new Dictionary<string, object>
-                    {
-                        { "ad_format", "rewarded" },
-                        { "reason", "callback_failed" },
-                    });
-                    onFailed?.Invoke();
-                });
-#else
-            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", new Dictionary<string, object>
-            {
-                { "ad_format", "rewarded" },
-                { "reason", "max_unavailable" },
-            });
-            PaletteLog.Warning($"{Tag} MAX not available.");
-            onFailed?.Invoke();
-#endif
-        }
+        /// <summary>
+        ///     Show a rewarded ad. <paramref name="onComplete"/> fires when the player earns the reward,
+        ///     <paramref name="onFailed"/> when the ad cannot be shown.
+        /// </summary>
+        public static void ShowRewardedAd(Action onComplete, Action onFailed) => ShowRewarded(null, onComplete, onFailed);
+
+        /// <summary>
+        ///     Show a rewarded ad and report its revenue under <c>placement</c>, a member of an enum
+        ///     the game defines (one member per spot in the game that shows ads). The member name becomes the
+        ///     snake_case label MAX, Adjust and Firebase report: <c>LevelFailContinue</c> is
+        ///     <c>level_fail_continue</c>. Renaming a shipped member splits its revenue history. A value that
+        ///     is not one named member (an undefined cast, an alias, a [Flags] enum) logs a warning and the ad
+        ///     still shows, unlabeled.
+        /// </summary>
+        /// <example>
+        ///     <code>
+        ///     enum AdSpot { LevelFailContinue, DoubleCoins }
+        ///     Palette.ShowRewardedAd(AdSpot.LevelFailContinue, Revive, ShowGameOver);
+        ///     </code>
+        /// </example>
+        public static void ShowRewardedAd<TPlacement>(TPlacement placement, Action onComplete, Action onFailed)
+            where TPlacement : struct, Enum
+            => ShowRewarded(AdPlacementLabel(placement), onComplete, onFailed);
 
         /// <summary>
         ///     Show an interstitial ad. <paramref name="onComplete"/> fires after the user
@@ -792,40 +779,108 @@ namespace Sorolla.Palette
         ///     one of the two callbacks fires per call — studios must handle failure to keep
         ///     game flow alive when interstitials no-fill.
         /// </summary>
-        public static void ShowInterstitialAd(Action onComplete, Action onFailed)
+        public static void ShowInterstitialAd(Action onComplete, Action onFailed) => ShowInterstitial(null, onComplete, onFailed);
+
+        /// <summary>
+        ///     Show an interstitial ad and report its revenue under <c>placement</c>. Same label rules as the rewarded
+        ///     overload, same callbacks as the overload without a placement.
+        /// </summary>
+        public static void ShowInterstitialAd<TPlacement>(TPlacement placement, Action onComplete, Action onFailed)
+            where TPlacement : struct, Enum
+            => ShowInterstitial(AdPlacementLabel(placement), onComplete, onFailed);
+
+        static void ShowRewarded(string placement, Action onComplete, Action onFailed)
         {
-            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_requested", new Dictionary<string, object>
-            {
-                { "ad_format", "interstitial" },
-            });
+            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_requested", AdPayload("rewarded", placement));
 #if SOROLLA_MAX_ENABLED && APPLOVIN_MAX_INSTALLED
-            MaxAdapter.ShowInterstitialAd(
+            MaxAdapter.ShowRewardedAd(placement,
                 () =>
                 {
-                    SorollaDiagnostics.RecordEventDispatch("ads", "interstitial_ad_completed", new Dictionary<string, object>
-                    {
-                        { "ad_format", "interstitial" },
-                    });
+                    SorollaDiagnostics.RecordEventDispatch("ads", "rewarded_ad_completed", AdPayload("rewarded", placement));
                     onComplete?.Invoke();
                 },
                 () =>
                 {
-                    SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", new Dictionary<string, object>
-                    {
-                        { "ad_format", "interstitial" },
-                        { "reason", "callback_failed" },
-                    });
+                    SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", AdPayload("rewarded", placement, "callback_failed"));
                     onFailed?.Invoke();
                 });
 #else
-            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", new Dictionary<string, object>
-            {
-                { "ad_format", "interstitial" },
-                { "reason", "max_unavailable" },
-            });
+            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", AdPayload("rewarded", placement, "max_unavailable"));
+            PaletteLog.Warning($"{Tag} MAX not available.");
+            onFailed?.Invoke();
+#endif
+        }
+
+        static void ShowInterstitial(string placement, Action onComplete, Action onFailed)
+        {
+            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_requested", AdPayload("interstitial", placement));
+#if SOROLLA_MAX_ENABLED && APPLOVIN_MAX_INSTALLED
+            MaxAdapter.ShowInterstitialAd(placement,
+                () =>
+                {
+                    SorollaDiagnostics.RecordEventDispatch("ads", "interstitial_ad_completed", AdPayload("interstitial", placement));
+                    onComplete?.Invoke();
+                },
+                () =>
+                {
+                    SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", AdPayload("interstitial", placement, "callback_failed"));
+                    onFailed?.Invoke();
+                });
+#else
+            SorollaDiagnostics.RecordEventDispatch("ads", "ad_show_failed", AdPayload("interstitial", placement, "max_unavailable"));
             PaletteLog.Warning($"{Tag} MAX not available - interstitial skipped, invoking onFailed.");
             onFailed?.Invoke();
 #endif
+        }
+
+        static Dictionary<string, object> AdPayload(string adFormat, string placement, string reason = null)
+        {
+            var payload = new Dictionary<string, object> { { "ad_format", adFormat } };
+            if (reason != null) payload["reason"] = reason;
+            if (placement != null) payload["placement"] = placement;
+            return payload;
+        }
+
+        /// <summary>Longest label GA4 keeps in an event parameter value.</summary>
+        internal const int MaxAdPlacementLength = 100;
+
+        /// <summary>
+        ///     The snake_case label of one named enum member, or null (with a warning) when the value cannot
+        ///     name a single stable spot: a [Flags] enum, an undefined cast, an alias of another member, or a
+        ///     name that does not snake to [a-z][a-z0-9_]* within <see cref="MaxAdPlacementLength"/>.
+        /// </summary>
+        internal static string AdPlacementLabel<TPlacement>(TPlacement placement) where TPlacement : struct, Enum
+        {
+            Type type = typeof(TPlacement);
+            if (type.IsDefined(typeof(FlagsAttribute), false))
+                return RejectAdPlacement(type, placement, "is a [Flags] enum");
+            if (!Enum.IsDefined(type, placement))
+                return RejectAdPlacement(type, placement, "is not a named member");
+
+            int names = 0;
+            foreach (TPlacement value in (TPlacement[])Enum.GetValues(type))
+                if (EqualityComparer<TPlacement>.Default.Equals(value, placement))
+                    names++;
+            if (names > 1)
+                return RejectAdPlacement(type, placement, "shares its value with another member");
+
+            string label = EconomyVocabulary.ToSnake(placement);
+            if (label.Length > MaxAdPlacementLength)
+                return RejectAdPlacement(type, placement, $"is longer than {MaxAdPlacementLength} characters as '{label}'");
+            for (int i = 0; i < label.Length; i++)
+            {
+                char c = label[i];
+                bool valid = c is >= 'a' and <= 'z' || i > 0 && (c is >= '0' and <= '9' || c == '_');
+                if (!valid)
+                    return RejectAdPlacement(type, placement, $"is not snake_case as '{label}'");
+            }
+            return label;
+        }
+
+        static string RejectAdPlacement(Type type, object placement, string reason)
+        {
+            PaletteLog.Warning($"{Tag} Ad placement {type.Name}.{placement} {reason}; showing the ad without a placement.");
+            return null;
         }
 
         /// <summary>

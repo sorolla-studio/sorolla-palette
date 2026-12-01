@@ -13,7 +13,7 @@ namespace Sorolla.Palette.Adapters
     {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         [Preserve]
-        static void Register()
+        internal static void Register()
         {
             // RuntimeInitializeOnLoadMethod runs on every Editor play session even when domain reload
             // is disabled; static events can survive that boundary, so de-dupe before subscribing.
@@ -42,7 +42,8 @@ namespace Sorolla.Palette.Adapters
                 adUnitName: info.AdUnitIdentifier,
                 revenue: info.Revenue,
                 currency: info.Currency,
-                revenuePrecision: info.RevenuePrecision
+                revenuePrecision: info.RevenuePrecision,
+                placement: info.Placement
             );
         }
     }

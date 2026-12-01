@@ -21,6 +21,9 @@ namespace Sorolla.Palette.Adapters
         bool _interstitialReady;
         Action _onInterstitialComplete;
         Action _onInterstitialFailed;
+        // Label of the show MAX is displaying, until it hides or fails; display errors may not echo it.
+        string _interstitialPlacement;
+        string _rewardedPlacement;
 
         Action _onRewardComplete;
         Action _onRewardFailed;
@@ -235,6 +238,7 @@ namespace Sorolla.Palette.Adapters
             // adUnitId/adInfo identify the MAX callback source; hiding always triggers the same reload path.
             ReleaseScreenWake();
             _rewardedReady = false;
+            _rewardedPlacement = null;
             LoadRewarded();
         }
 
@@ -251,7 +255,8 @@ namespace Sorolla.Palette.Adapters
                 OnAdLoadingStateChanged?.Invoke(AdType.Rewarded, false);
             }
 
-            TrackAdShowFailed("rewarded", "display_error", adInfo?.NetworkName, errorInfo);
+            TrackAdShowFailed("rewarded", "display_error", adInfo?.NetworkName, errorInfo, ShownPlacement(adInfo, _rewardedPlacement));
+            _rewardedPlacement = null;
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
                 "rewarded_display_failed", "Rewarded ad display failed");
             PaletteLog.Warning($"[Palette:MAX] Rewarded ad display failed. code={(int)errorInfo.Code}, mediatedCode={errorInfo.MediatedNetworkErrorCode}. Rebuild with verbose logging to inspect SDK details.");
@@ -319,13 +324,13 @@ namespace Sorolla.Palette.Adapters
             });
         }
 
-        public void ShowRewardedAd(Action onComplete, Action onFailed)
+        public void ShowRewardedAd(string placement, Action onComplete, Action onFailed)
         {
-            TrackAdShowRequested("rewarded");
+            TrackAdShowRequested("rewarded", placement);
 
             if (!_init)
             {
-                TrackAdShowFailed("rewarded", "not_initialized", network: null, errorInfo: null);
+                TrackAdShowFailed("rewarded", "not_initialized", network: null, errorInfo: null, placement);
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.DispatchDropped,
                     "rewarded_not_initialized", "Rewarded show requested before MAX initialized");
                 onFailed?.Invoke();
@@ -337,7 +342,7 @@ namespace Sorolla.Palette.Adapters
                 _userWaitingForRewarded = true;
                 LoadRewarded();
                 PaletteLog.Warning("[Palette:MAX] Rewarded ad not ready");
-                TrackAdShowFailed("rewarded", "not_ready", network: null, errorInfo: null);
+                TrackAdShowFailed("rewarded", "not_ready", network: null, errorInfo: null, placement);
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
                     "rewarded_not_ready", "Rewarded ad not ready");
                 onFailed?.Invoke();
@@ -346,10 +351,11 @@ namespace Sorolla.Palette.Adapters
 
             _onRewardComplete = onComplete;
             _onRewardFailed = onFailed;
+            _rewardedPlacement = placement;
             AcquireScreenWake();
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.DispatchAccepted,
                 "rewarded_show", "Rewarded show accepted");
-            MaxSdk.ShowRewardedAd(_rewardedId);
+            MaxSdk.ShowRewardedAd(_rewardedId, placement);
         }
 
         #endregion
@@ -418,6 +424,7 @@ namespace Sorolla.Palette.Adapters
             // adUnitId/adInfo identify the MAX callback source; hidden means the interstitial flow completed.
             ReleaseScreenWake();
             _interstitialReady = false;
+            _interstitialPlacement = null;
 
             if (_userWaitingForInterstitial)
             {
@@ -447,7 +454,8 @@ namespace Sorolla.Palette.Adapters
                 OnAdLoadingStateChanged?.Invoke(AdType.Interstitial, false);
             }
 
-            TrackAdShowFailed("interstitial", "display_error", adInfo?.NetworkName, errorInfo);
+            TrackAdShowFailed("interstitial", "display_error", adInfo?.NetworkName, errorInfo, ShownPlacement(adInfo, _interstitialPlacement));
+            _interstitialPlacement = null;
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
                 "interstitial_display_failed", "Interstitial ad display failed");
             PaletteLog.Warning($"[Palette:MAX] Interstitial ad display failed. code={(int)errorInfo.Code}, mediatedCode={errorInfo.MediatedNetworkErrorCode}. Rebuild with verbose logging to inspect SDK details.");
@@ -496,16 +504,16 @@ namespace Sorolla.Palette.Adapters
             });
         }
 
-        public void ShowInterstitialAd(Action onComplete, Action onFailed)
+        public void ShowInterstitialAd(string placement, Action onComplete, Action onFailed)
         {
-            TrackAdShowRequested("interstitial");
+            TrackAdShowRequested("interstitial", placement);
 
             if (!_init || !_interstitialReady || !MaxSdk.IsInterstitialReady(_interstitialId))
             {
                 _userWaitingForInterstitial = true;
                 LoadInterstitial();
                 PaletteLog.Warning(_init ? "[Palette:MAX] Interstitial ad not ready" : "[Palette:MAX] Interstitial ad requested before MAX initialized");
-                TrackAdShowFailed("interstitial", !_init ? "not_initialized" : "not_ready", network: null, errorInfo: null);
+                TrackAdShowFailed("interstitial", !_init ? "not_initialized" : "not_ready", network: null, errorInfo: null, placement);
                 AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max,
                     !_init ? AdapterDiagnosticStatus.DispatchDropped : AdapterDiagnosticStatus.Warning,
                     !_init ? "interstitial_not_initialized" : "interstitial_not_ready",
@@ -516,10 +524,11 @@ namespace Sorolla.Palette.Adapters
 
             _onInterstitialComplete = onComplete;
             _onInterstitialFailed = onFailed;
+            _interstitialPlacement = placement;
             AcquireScreenWake();
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.DispatchAccepted,
                 "interstitial_show", "Interstitial show accepted");
-            MaxSdk.ShowInterstitial(_interstitialId);
+            MaxSdk.ShowInterstitial(_interstitialId, placement);
         }
 
         #endregion
@@ -533,21 +542,26 @@ namespace Sorolla.Palette.Adapters
         // Pair with existing ad_impression to get show-rate = impressions / requests.
         // Breakdown by `reason` isolates offline/no-fill (not_ready) vs display bugs
         // (display_error) vs init race conditions (not_initialized).
-        static void TrackAdShowRequested(string adFormat)
+        static void TrackAdShowRequested(string adFormat, string placement)
         {
-            FirebaseAdapter.TrackEvent("ad_show_requested", new Dictionary<string, object>
+            var parameters = new Dictionary<string, object>
             {
                 { "ad_format", adFormat },
-            });
+            };
+            if (!string.IsNullOrEmpty(placement))
+                parameters["placement"] = placement;
+            FirebaseAdapter.TrackEvent("ad_show_requested", parameters);
         }
 
-        static void TrackAdShowFailed(string adFormat, string reason, string network, MaxSdkBase.ErrorInfo errorInfo)
+        static void TrackAdShowFailed(string adFormat, string reason, string network, MaxSdkBase.ErrorInfo errorInfo, string placement)
         {
             var parameters = new Dictionary<string, object>
             {
                 { "ad_format", adFormat },
                 { "reason", reason },
             };
+            if (!string.IsNullOrEmpty(placement))
+                parameters["placement"] = placement;
             if (!string.IsNullOrEmpty(network))
                 parameters["network"] = network;
             if (errorInfo != null)
@@ -558,30 +572,19 @@ namespace Sorolla.Palette.Adapters
             FirebaseAdapter.TrackEvent("ad_show_failed", parameters);
         }
 
+        static string ShownPlacement(MaxSdkBase.AdInfo adInfo, string requested)
+            => string.IsNullOrEmpty(adInfo?.Placement) ? requested : adInfo.Placement;
+
         #endregion
 
         #region Ad Revenue
 
-        void TrackAdRevenue(MaxSdkBase.AdInfo adInfo, string adFormat)
+        static void TrackAdRevenue(MaxSdkBase.AdInfo adInfo, string adFormat)
         {
-            double revenue = adInfo.Revenue;
-
-            // MAX returns Revenue = -1 when the impression has no valid revenue (error or test mode,
-            // per AppLovin docs). Forwarding it would push negative revenue into Adjust/Firebase/
-            // downstream analytics and corrupt ROAS, so drop the fan-out and warn with the raw value.
-            if (revenue < 0)
-            {
-                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Max, AdapterDiagnosticStatus.Warning,
-                    "revenue_unavailable", "Ad revenue unavailable - skipping revenue fan-out");
-                PaletteLog.Warning($"[Palette:MAX] Ad revenue unavailable (revenue={revenue}, network={adInfo.NetworkName}, format={adFormat}) - skipping revenue fan-out.");
-                return;
-            }
-
-            // Record the dispatch so the Sorolla Vitals "Ad revenue" row reflects a real forwarded
-            // impression, independent of log verbosity / installed vendors (DR-09). This also fans
-            // the event out to Adjust/Firebase via MaxAdRevenueRelay, which subscribes to
-            // MaxAdapter.OnAdRevenueTracked - the MAX bridge itself stays MAX-only.
-            MaxAdapter.RecordAdRevenue(new MaxAdRevenueInfo(adInfo.NetworkName, revenue, "USD", adFormat,
+            // MaxAdapter records the impression for the Vitals "Ad revenue" row (DR-09) and fans it out to
+            // Adjust/Firebase through MaxAdRevenueRelay, so the MAX bridge stays MAX-only. It drops MAX's -1
+            // "no valid revenue" first. Placement is the label MAX echoes from the show call.
+            MaxAdapter.RecordAdRevenue(new MaxAdRevenueInfo(adInfo.NetworkName, adInfo.Revenue, "USD", adFormat,
                 adInfo.RevenuePrecision, adInfo.AdUnitIdentifier, adInfo.Placement));
         }
 

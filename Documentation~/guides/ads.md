@@ -106,6 +106,33 @@ void OnLevelComplete()
 }
 ```
 
+### Revenue per placement
+
+To see which spot in your game earns what, define one enum member per spot that shows an ad and pass it to
+the show call. Both formats take it:
+
+```csharp
+enum AdSpot { LevelFailContinue, DoubleCoins, LevelEnd }
+
+Palette.ShowRewardedAd(AdSpot.LevelFailContinue, onComplete: Revive, onFailed: ShowGameOver);
+Palette.ShowInterstitialAd(AdSpot.LevelEnd, onComplete: LoadNextLevel, onFailed: LoadNextLevel);
+```
+
+The member name becomes a snake_case label: `LevelFailContinue` is reported as `level_fail_continue`
+(an underscore goes before each capital, so `HUDButton` becomes `h_u_d_button`; name it `HudButton`).
+Keep a label once it ships: renaming a member splits its revenue history. A value that is not exactly one
+named member (an undefined cast, two members sharing a value, a `[Flags]` enum) logs a warning and the ad
+still shows, without a label. The calls without a placement keep working as before.
+
+Where to read it:
+
+| Where | What |
+|-------|------|
+| AppLovin MAX | **Advanced Reporting**, column **Ad Placement**; Revenue Reporting API column `max_placement` |
+| Adjust | Raw data export placeholder `{ad_revenue_placement}` |
+| Firebase / BigQuery | Parameter `placement` on `ad_impression`, `ad_show_requested` and `ad_show_failed`, in `event_params` |
+| Google Analytics reports | Register `placement` as an event-scoped custom dimension (Admin → Custom definitions) |
+
 ### Banner Ads
 
 Banner ads are configured via `SorollaConfig.bannerAdUnit` but the `ShowBanner`/`HideBanner` API is planned and not yet exposed. See `Documentation~/api-reference.md` for the current public surface.

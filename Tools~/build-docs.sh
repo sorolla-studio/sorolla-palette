@@ -103,7 +103,8 @@ TMP="$(mktemp)"
     ' "$TYPES_DIR/$f" | sed -E \
         -e 's#\[[^]]*\.([A-Za-z0-9_]+(\([^)]*\))?)\]\(\.\./Sorolla\.Palette/[^)]*\)#`\1`#g' \
         -e 's#\[([A-Za-z0-9_]+)\]\(\.\./Sorolla\.Palette/[^)]*\)#`\1`#g' \
-        -e 's#`Sorolla\.Palette\.(Palette\.)?([A-Za-z0-9_]+(\([^`]*\))?)`#`\2`#g'
+        -e 's#`Sorolla\.Palette\.(Palette\.)?([A-Za-z0-9_]+(\([^`]*\))?)`#`\2`#g' \
+        -e 's#&lt;code class="paramref"&gt;([^&]*)&lt;/code&gt;#`\1`#g'
     printf '\n---\n\n'
   done
 } > "$TMP"
