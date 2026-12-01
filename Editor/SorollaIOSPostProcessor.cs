@@ -40,11 +40,6 @@ namespace Sorolla.Palette.Editor
             }
             bool localizeTracking = rootDict["NSUserTrackingUsageDescription"].AsString() == TrackingDescription;
 
-            if (rootDict["SKAdNetworkItems"] == null)
-            {
-                rootDict.CreateArray("SKAdNetworkItems");
-            }
-
             SetDefaultBoolIfAbsent(rootDict, "GOOGLE_ANALYTICS_DEFAULT_ALLOW_ANALYTICS_STORAGE", true);
             SetDefaultBoolIfAbsent(rootDict, "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_STORAGE", false);
             SetDefaultBoolIfAbsent(rootDict, "GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_USER_DATA", false);

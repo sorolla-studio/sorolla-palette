@@ -12,6 +12,8 @@ jobs:
     name: Verify api extraction + docs site
     runs-on: ubuntu-latest
     if: github.event.pull_request.head.repo.full_name == github.repository || github.event_name != 'pull_request'
+    env:
+      UNITY_IMAGE: unityci/editor:ubuntu-6000.4.0f1-base-3.2.2
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,13 +34,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: unity-refs
-          key: unity-managed-6000.4.0f1-base-3.2.2-ugui-v2
+          key: unity-refs-${{ env.UNITY_IMAGE }}-${{ hashFiles('.github/workflows/docs-check.yml') }}
 
       - name: Extract Unity reference DLLs from game-ci image
         if: steps.cache-unity-refs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          IMAGE="unityci/editor:ubuntu-6000.4.0f1-base-3.2.2"
+          IMAGE="$UNITY_IMAGE"
           docker pull "$IMAGE"
           CID=$(docker create "$IMAGE")
           DEST=unity-refs/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine

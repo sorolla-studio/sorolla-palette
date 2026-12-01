@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      UNITY_IMAGE: unityci/editor:ubuntu-6000.4.0f1-base-3.2.2
     steps:
       - uses: actions/checkout@v4
 
@@ -35,13 +37,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: unity-refs
-          key: unity-managed-6000.4.0f1-base-3.2.2-ugui
+          key: unity-refs-${{ env.UNITY_IMAGE }}-${{ hashFiles('.github/workflows/docs-deploy.yml') }}
 
       - name: Extract Unity managed DLLs from game-ci image
         if: steps.cache-unity-refs.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          IMAGE="unityci/editor:ubuntu-6000.4.0f1-base-3.2.2"
+          IMAGE="$UNITY_IMAGE"
           docker pull "$IMAGE"
           CID=$(docker create "$IMAGE")
           mkdir -p unity-refs/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine
