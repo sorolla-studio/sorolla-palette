@@ -14,7 +14,7 @@ All notable changes to this project will be documented in this file.
 ### Changed
 
 - Vendor versions Palette installs and checks: External Dependency Manager 1.2.190, GameAnalytics 8.3.1,
-  AppLovin MAX 8.7.1 (native SDK 13.7.1).
+  AppLovin MAX 8.7.1 (native SDK 13.7.1), Google Play Services ads identifier 18.3.0 (Adjust).
 
 ### Removed
 
