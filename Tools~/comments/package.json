@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "oxc-parser": "^0.161.0"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "adr": "docs~/adr/comments.md",
+  "data": [
+    "meta",
+    "asmdef"
+  ],
+  "lang": {
+    "uss": "css",
+    "tss": "css",
+    "mm": "c",
+    "gradle": "c",
+    "csproj": "markup",
+    "yml": "hash",
+    "yaml": "hash",
+    "properties": "hash",
+    "awk": "hash"
+  }
+}
