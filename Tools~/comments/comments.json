@@ -31,5 +31,6 @@
     "Runtime/Purchasing/ReceiptParser.cs": 22,
     "Runtime/SorollaBootstrapper.cs": 5,
     "Runtime/SorollaConfig.cs": 36
-  }
+  },
+  "adrDepth": 2
 }

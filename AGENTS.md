@@ -95,7 +95,6 @@ Apply these to any public API change:
 Known current DX-API queue:
 
 - `TrackEvent(string, Dictionary<string, object>)` still needs a curated `Palette.Events.*` catalog.
-- `ShowRewardedAd` / `ShowInterstitialAd` still need curated `AdPlacement` context.
 - `SetUserProperty` and `SetCrashlyticsKey` remain stringly typed.
 - Remote Config code generation remains deferred.
 
@@ -104,6 +103,7 @@ Known current DX-API queue:
 - Follow existing C# and Unity patterns in nearby files.
 - Keep changes scoped to the requested behavior.
 - Use XML documentation for public APIs.
+- No other comments: a reason the code cannot carry goes under its file in `docs~/adr/<folder>.md`, a hack is fixed or filed. `node Tools~/comments/comments.ts check` enforces it ([docs~/adr/comments.md](docs~/adr/comments.md)).
 - Avoid magic strings in new public surfaces; use constants/enums/schema-generated accessors.
 - Never null-check `[SerializeField]` references purely defensively; missing inspector wiring should fail loudly.
 - Subscribe methods directly to events where practical.
@@ -115,9 +115,9 @@ Known current DX-API queue:
 
 When touching any method under `Runtime/Adapters/*/`*AdapterImpl.cs* (Firebase, MAX, Adjust, Facebook, GameAnalytics), apply this checklist **before staging the diff**. It exists because a past rewrite silently dropped event parameters and no review noticed.
 
-1. **Every input parameter must be referenced in the body, or there must be a one-line comment explaining why it's intentionally ignored.** Unused params on a public adapter surface are bugs.
+1. **Every input parameter must be referenced in the body, or the reason it is intentionally ignored must be recorded in `docs~/adr/<folder>.md`.** Unused params on a public adapter surface are bugs.
 2. **Symmetric event pairs (earn/spend, level_start/level_end, ad_loaded/ad_shown) must emit the same parameter keys** unless the GA4 spec explicitly differs. If a param is added on one half, audit the other half in the same commit.
-3. **Map the call site to the adapter: read the caller (`Palette.*.cs`) and confirm every value it passes is either emitted by the adapter, validated and dropped with a `PaletteLog.Warning`, or has a code comment explaining the discard.** Silent drop is forbidden.
+3. **Map the call site to the adapter: read the caller (`Palette.*.cs`) and confirm every value it passes is either emitted by the adapter, validated and dropped with a `PaletteLog.Warning`, or has its discard explained in `docs~/adr/<folder>.md`.** Silent drop is forbidden.
 4. **`SorollaDiagnostics.RecordEventDispatch` is not a substitute for adapter emission.** Diagnostics records caller intent; the adapter is the source of truth for what hits Firebase / GameAnalytics / Adjust. Treat parity between the two as a hard invariant.
 5. **Commit message must explicitly list any field that is added, renamed, dropped, or made conditional on the event payload.** "GA4 spec compliance" is not enough — name the exact params that change.
 
