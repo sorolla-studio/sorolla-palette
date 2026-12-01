@@ -81,7 +81,7 @@ namespace Sorolla.Palette.Editor
     {
         public const string EDM_VERSION = "1.2.190";
         public const string GA_VERSION = "8.3.1";
-        public const string MAX_VERSION = "8.6.4";
+        public const string MAX_VERSION = "8.7.1";
         public const string FB_VERSION = "18.0.1";
         public const string FIREBASE_VERSION = "13.7.0";
 
