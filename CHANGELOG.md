@@ -4,12 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-01
+
 ### Added
 
 - `Palette.ShowRewardedAd(placement, onComplete, onFailed)` and `Palette.ShowInterstitialAd(placement, onComplete, onFailed)`:
   pass a member of your own enum to report revenue per ad spot. The snake_case label reaches AppLovin MAX
   (Ad Placement), Adjust ad revenue, and the Firebase `ad_impression`, `ad_show_requested` and `ad_show_failed`
-  events as `placement`. See the ads guide.
+  events as `placement`. See the ads guide. BigQuery check: sum `ad_impression` `value` by the `placement` event
+  parameter.
 
 ### Changed
 

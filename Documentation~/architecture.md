@@ -334,12 +334,9 @@ public enum SdkId {
 }
 
 public enum SdkRequirement { Core, PrototypeOnly, FullOnly, FullRequired, Optional }
-
-// Version constants
-public const string GA_VERSION = "8.0.1";
-public const string MAX_VERSION = "8.7.1";
-public const string FIREBASE_VERSION = "14.2.0";
 ```
+
+The vendor versions Palette installs are the `*_VERSION` constants in the same file.
 
 ---
 

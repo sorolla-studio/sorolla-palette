@@ -161,6 +161,8 @@ If Google resolves but AppLovin or Adjust do not, fix the device network first. 
 
 ## iOS-Specific Issues
 
+Facebook 19 and Firebase 14, which Palette installs, need **Target minimum iOS Version** 15.0 or later (Player Settings > Other Settings).
+
 ### CocoaPods/Ruby Errors
 
 **Error**: `gem install activesupport` fails, `ruby/config.h not found`
