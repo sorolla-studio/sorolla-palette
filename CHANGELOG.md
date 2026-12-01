@@ -11,6 +11,10 @@ All notable changes to this project will be documented in this file.
   (Ad Placement), Adjust ad revenue, and the Firebase `ad_impression`, `ad_show_requested` and `ad_show_failed`
   events as `placement`. See the ads guide.
 
+### Changed
+
+- Vendor versions Palette installs and checks: External Dependency Manager 1.2.190, GameAnalytics 8.3.1.
+
 ### Removed
 
 - QA bridge snapshot `consent.form_shown_this_session`. Only the privacy options form set it, so it read false
