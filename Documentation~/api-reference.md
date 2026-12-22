@@ -104,7 +104,7 @@ public static bool AutoActivateRemoteConfigUpdates { get; set; }
 Package version of the Sorolla Palette SDK.
 
 ```csharp title="Declaration"
-public const string SdkVersion = "4.2.0"
+public const string SdkVersion = "4.2.1"
 ```
 ### Methods
 #### ShowPrivacyOptions(Action)
