@@ -163,42 +163,6 @@ namespace Sorolla.Palette
             return $"Build: {(Debug.isDebugBuild ? "Development" : "Release")} | {BuildHeaderContext()}";
         }
 
-        static void AppendEventLog(StringBuilder sb)
-        {
-            var events = new List<SorollaDiagnosticEventLogEntry>(MaxEventLogEntries);
-            CopyEventLog(events);
-            if (events.Count == 0)
-            {
-                sb.AppendLine("None observed");
-            }
-            else
-            {
-                for (int i = events.Count - 1; i >= 0; i--)
-                {
-                    SorollaDiagnosticEventLogEntry entry = events[i];
-                    sb.AppendLine($"{FormatEventTime(entry.TimeSeconds),8} [{entry.Source}] {entry.Name} {entry.Payload}");
-                }
-            }
-        }
-
-        static void AppendRuntimeProblems(StringBuilder sb)
-        {
-            var problems = new List<SorollaRuntimeProblem>(MaxRuntimeProblemEntries);
-            CopyRuntimeProblems(problems);
-            if (problems.Count == 0)
-            {
-                sb.AppendLine("None observed");
-                return;
-            }
-
-            for (int i = problems.Count - 1; i >= 0; i--)
-            {
-                SorollaRuntimeProblem problem = problems[i];
-                sb.AppendLine($"{SeverityLabel(problem.Severity),-7} {FormatEventTime(problem.LastTimeSeconds),8} [{problem.Source}] {problem.Type} x{problem.Count}: {problem.Message}");
-                sb.AppendLine($"        {problem.TopFrame}");
-            }
-        }
-
         internal static string SeverityLabel(SorollaDiagnosticSeverity severity) => severity switch
         {
             SorollaDiagnosticSeverity.Pass => "PASS",

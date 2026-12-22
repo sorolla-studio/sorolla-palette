@@ -20,7 +20,7 @@ makes the Vitals identity rows log false timeout Warnings (DR-42/DR-64).
 
 Adjust's reports carry no code: this event is the only remote record of why a purchase was refused.
 
-## Governs: Runtime/Adapters/Adjust/AdjustAdapterImpl.cs (AdjustAdapterImpl.VerificationCode)
+## Governs: Runtime/Adapters/Adjust/AdjustAdapterImpl.cs (AdjustAdapterImpl.VerificationOutcome)
 
 <summary>Adjust's answer, mapped to the code the diagnostics layer keys on, so no consumer has
 to classify a verification result back out of its message text. 20040 is Adjust's deterministic

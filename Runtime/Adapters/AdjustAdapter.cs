@@ -36,10 +36,8 @@ namespace Sorolla.Palette.Adapters
         void Initialize(string appToken, AdjustEnvironment environment, bool verboseLogging = false);
         void UpdateConsent(bool consent);
         void TrackAdRevenue(AdRevenueInfo info);
-        void TrackPurchaseIOS(string eventToken, double amount, string currency, string productId, string transactionId, string deduplicationId);
-        void TrackPurchaseAndroid(string eventToken, double amount, string currency, string productId, string purchaseToken, string deduplicationId);
         void TrackPurchase(string eventToken, double amount, string currency, string productId, string transactionId, string purchaseToken);
-        void TrackPurchaseSimple(string eventToken, double amount, string currency, string deduplicationId, string productId);
+        void TrackPurchaseUnverified(string eventToken, double amount, string currency, string productId, string deduplicationId);
         void SetUserId(string userId);
         void GetAttribution(Action<AttributionData?> callback);
         void GetAdid(Action<string> callback);
@@ -99,7 +97,7 @@ namespace Sorolla.Palette.Adapters
         public static void TrackPurchaseUnverified(string eventToken, double amount, string currency,
             string productId, string deduplicationId)
         {
-            s_impl?.TrackPurchaseSimple(eventToken, amount, currency, deduplicationId, productId);
+            s_impl?.TrackPurchaseUnverified(eventToken, amount, currency, productId, deduplicationId);
         }
 
         public static void SetUserId(string userId)

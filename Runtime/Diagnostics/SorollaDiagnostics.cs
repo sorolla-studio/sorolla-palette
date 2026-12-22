@@ -123,14 +123,6 @@ namespace Sorolla.Palette
             s_unityLogInstalled = true;
         }
 
-        internal static void UninstallUnityLogSink()
-        {
-            if (!s_unityLogInstalled) return;
-
-            Application.logMessageReceived -= RecordUnityLog;
-            s_unityLogInstalled = false;
-        }
-
         internal static void RecordAutoInitStarted()
         {
             lock (s_lock) { s_autoInitSeen = true; }

@@ -38,13 +38,6 @@ namespace Sorolla.Palette
             sb.Append(value.ToString(CultureInfo.InvariantCulture));
         }
 
-        internal static void DoubleMember(StringBuilder sb, ref bool first, string key, double value)
-        {
-            Comma(sb, ref first);
-            Key(sb, key);
-            sb.Append(value.ToString("0.######", CultureInfo.InvariantCulture));
-        }
-
         internal static void AppendString(StringBuilder sb, string value)
         {
             if (value == null)

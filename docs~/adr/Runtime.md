@@ -88,8 +88,8 @@ even before UMP resolves; ad consent follows the resolved signals. See
 SorollaIOSPostProcessor / GradlePropertiesFixer for the matching platform Consent Mode
 defaults that govern the very first native ping.
 
-Adjust is initialized later, inside OnMaxSdkInitialized (MAX docs: init other SDKs in
-the MAX callback). Until then its impl is null so this no-ops; on a later
+Adjust is initialized later, when Palette becomes ready (CompleteInitialization), so
+until then this no-ops; on a later
 re-resolution it takes the resolved ad-storage decision. Gated on ad-consent, NOT ATT
 (disabling on ATT-deny would break SKAdNetwork / organic install attribution). Full-only.
 
@@ -210,7 +210,7 @@ times a player reading them. Uses SorollaBootstrapper's realtime coroutine host.
 ## Governs: Runtime/Palette.cs (Palette.Initialize)
 
 DR-02: IsInitialized stays false for the whole consent window on the MAX path
-(set in OnMaxSdkInitialized), so guarding on it alone would let a second Initialize()
+(set in CompleteInitialization), so guarding on it alone would let a second Initialize()
 in that window re-run the boot fan-out. s_initStarted is set synchronously at entry so
 the second call is rejected immediately.
 
@@ -231,13 +231,13 @@ Catch-continue (R2): a vendor throw here must not keep MAX from starting.
 ## Governs: Runtime/Palette.cs (Palette.OnConsentGathered.maxInitStarted)
 
 Catch-continue: a MAX init throw must not strand the transition to IsInitialized. On a
-throw, or when MAX cannot start (e.g. missing SorollaConfig), OnMaxSdkInitialized never
+throw, or when MAX cannot start (e.g. missing SorollaConfig), OnSdkInitialized never
 fires, so complete here in a degraded no-ads state rather than wedging (B-1 / R2).
 
 ## Governs: Runtime/Palette.cs (Palette.OnConsentGathered)
 
 Watchdog: if OnSdkInitialized never arrives (silently-failing MAX SDK), complete anyway
-(R2 / DR-133 residual). Idempotent with the normal OnMaxSdkInitialized completion via the
+(R2 / DR-133 residual). Idempotent with the normal OnSdkInitialized completion via the
 guard in CompleteInitialization.
 
 ## Governs: Runtime/Palette.cs (Palette.SafeInit)
@@ -285,42 +285,38 @@ so adapter dispatch always runs with resolved consent.
 ## Governs: Runtime/Palette.cs (Palette.FlushPending.e)
 
 Catch-continue per event: one vendor throw must not strand the rest of the queue or
-(since this runs inside OnMaxSdkInitialized) skip OnInitialized / consent markers (DR-38).
+(since this runs inside CompleteInitialization) skip OnInitialized / consent markers (DR-38).
 
 ## Governs: Runtime/Palette.cs (Palette.CompleteInitialization)
 
-The ready transition shared by every init path: flip the flag, optionally run
-caller-supplied work while IsInitialized is already true but before the pre-consent queue
-drains (the MAX path uses this to emit consent markers - DR-41: they must lead the flush
-so a BQ query on consent_resolved doesn't miss the whole flushed batch), then drain the
-queue and fire OnInitialized.
+The one ready transition, shared by every init path: MAX answered, MAX could not start, the MAX
+watchdog ran out, or the build has no MAX. Adjust starts here and not in the MAX callback, so a
+player whose MAX never starts (offline, ad blocker) is still attributed and their purchases still
+count. AppLovin asks for other SDKs to start inside its callback; on a normal launch they do.
 
-Idempotent (R2): the MAX-readiness watchdog and OnMaxSdkInitialized can both reach here
-in either order. Whichever completes first wins; the second no-ops, so the pending queue
-is never double-flushed and OnInitialized never fires twice.
+The order is the contract: Adjust first, because the flushed queue can hold a purchase and a purchase
+Adjust drops is recorded as processed and never sent again; then the consent markers (DR-41: they
+lead the flush so a BQ query on consent_resolved doesn't miss the whole flushed batch); then the queue;
+then OnInitialized.
+
+Idempotent (R2): the watchdog and the MAX callback can both reach here in either order. The second
+no-ops, so the pending queue is never double-flushed and OnInitialized never fires twice.
 
 ## Governs: Runtime/Palette.cs (Palette.InitializeMax)
 
 Returns true when MAX init actually started (callbacks subscribed, readiness will be
-reached in OnMaxSdkInitialized). Returns false when it could not start - the caller must
+reached when MAX answers). Returns false when it could not start - the caller must
 then complete initialization itself so the SDK never wedges (B-1).
 
-## Governs: Runtime/Palette.cs (Palette.OnMaxSdkInitialized.consent)
-
-Consent resolved before MAX started, and GA/Firebase/FB/MAX already received it
-(OnConsentGathered). Only Adjust still needs init here per MAX SDK docs: "initialize
-other SDKs INSIDE the MAX callback".
-
-## Governs: Runtime/Palette.cs (Palette.OnMaxSdkInitialized.UpdateConsent)
+## Governs: Runtime/Palette.cs (Palette.StartAdjust)
 
 Adjust starts enabled after InitSdk; immediately Disable if consent denied
 so we don't ship attribution events for a user who opted out.
 
-## Governs: Runtime/Palette.cs (Palette.OnMaxSdkInitialized)
+## Governs: Runtime/Palette.cs (Palette.TrackConsentResolved)
 
-IsInitialized is set inside CompleteInitialization, before beforeFlush runs, so these
-TrackEvent calls dispatch synchronously (not re-queued behind the pending events) and
-therefore lead the flush (DR-41).
+Runs with IsInitialized already true, so these TrackEvent calls dispatch synchronously (not
+re-queued behind the pending events) and therefore lead the flush (DR-41).
 
 Ship the consent decision to analytics so we can query consent-drop cohorts from our own
 data. `gdpr` + `att` are the two raw user decisions; `personalized_ads` + `analytics` are

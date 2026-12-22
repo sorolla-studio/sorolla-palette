@@ -455,11 +455,6 @@ namespace Sorolla.Palette.Editor
             public string RemainingWrongActivity;
             public string RemainingThemeMismatch;
             public string RemainingLauncherIssue;
-
-            public bool HasRemainingIssues =>
-                RemainingOrphans.Count > 0 || RemainingDuplicates.Count > 0
-                || RemainingWrongActivity != null || RemainingThemeMismatch != null
-                || RemainingLauncherIssue != null;
         }
 
         internal static ManifestDiagnostics SanitizeWithDiagnostics(bool refreshAssetDatabase)
