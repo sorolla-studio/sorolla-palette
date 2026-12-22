@@ -134,10 +134,7 @@ With MAX:
     ↓
     Palette.OnConsentGathered()                ← Re-reads consent, updates every adapter
         └── MaxAdapter.Initialize()            ← AppLovin's own consent flow stays off
-    ↓
-    MAX answered, could not start, or stayed silent for 30 s
-    ↓
-AdjustAdapter.Initialize()                     ← Full mode, whatever happened to MAX
+            └── OnSdkInitialized → AdjustAdapter.Initialize()
     ↓
 IsInitialized = true
 ```

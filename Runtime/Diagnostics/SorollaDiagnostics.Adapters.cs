@@ -78,8 +78,6 @@ namespace Sorolla.Palette
         static void RecordPurchaseVerificationOutcome(AdapterDiagnosticOutcome outcome)
         {
             if (outcome.Vendor != AdapterDiagnosticVendor.Adjust) return;
-            if (s_purchaseVerificationState == PurchaseVerificationState.Failed
-                && outcome.Code != "purchase_verification_failed") return;
 
             switch (outcome.Code)
             {

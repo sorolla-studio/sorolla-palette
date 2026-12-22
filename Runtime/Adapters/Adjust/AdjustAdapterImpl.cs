@@ -145,78 +145,105 @@ namespace Sorolla.Palette.Adapters
         public void TrackPurchase(string eventToken, double amount, string currency,
             string productId, string transactionId, string purchaseToken)
         {
-            bool appStore = Application.platform == RuntimePlatform.IPhonePlayer && !string.IsNullOrEmpty(transactionId);
-            bool playStore = Application.platform == RuntimePlatform.Android && !string.IsNullOrEmpty(purchaseToken);
-            if (!appStore && !playStore)
+            if (!_init)
             {
-                TrackPurchaseUnverified(eventToken, amount, currency, productId, transactionId);
+                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchDropped,
+                    "purchase_before_init", "Purchase tracked before init");
                 return;
             }
-            if (!CanTrackPurchase(productId)) return;
 
-            AdjustEvent e = BuildPurchaseEvent(eventToken, amount, currency, productId, transactionId);
-            if (appStore)
+            if (Application.platform == RuntimePlatform.IPhonePlayer
+                && !string.IsNullOrEmpty(transactionId))
             {
-                e.TransactionId = transactionId;
-                Adjust.VerifyAndTrackAppStorePurchase(e, result => ReportVerification("iOS", productId, result));
+                TrackPurchaseIOS(eventToken, amount, currency, productId, transactionId, transactionId);
+            }
+            else if (Application.platform == RuntimePlatform.Android
+                && !string.IsNullOrEmpty(purchaseToken))
+            {
+                TrackPurchaseAndroid(eventToken, amount, currency, productId, purchaseToken, transactionId);
             }
             else
             {
-                e.PurchaseToken = purchaseToken;
-                Adjust.VerifyAndTrackPlayStorePurchase(e, result => ReportVerification("Android", productId, result));
+                TrackPurchaseSimple(eventToken, amount, currency, transactionId, productId);
             }
         }
 
-        public void TrackPurchaseUnverified(string eventToken, double amount, string currency,
-            string productId, string deduplicationId)
+        public void TrackPurchaseIOS(string eventToken, double amount, string currency, string productId, string transactionId, string deduplicationId)
         {
-            if (!CanTrackPurchase(productId)) return;
-
-            Adjust.TrackEvent(BuildPurchaseEvent(eventToken, amount, currency, productId, deduplicationId));
-            AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted,
-                "purchase_sent", "Purchase event sent without verification");
-            SendVerificationEvent("not_checked", 0, "Sent to Adjust without verification.", productId);
-        }
-
-        bool CanTrackPurchase(string productId)
-        {
-            if (_init) return true;
-            PaletteLog.Error($"[Palette:Adjust] Adjust never started, so the purchase of '{productId}' is missing from its revenue.");
-            AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchDropped,
-                "purchase_before_init", "Purchase tracked before init");
-            return false;
+            if (!_init)
+            {
+                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchDropped,
+                    "purchase_before_init", "iOS purchase tracked before init");
+                return;
+            }
+            var e = BuildPurchaseEvent(eventToken, amount, currency, productId, deduplicationId);
+            e.TransactionId = transactionId;
+            Adjust.VerifyAndTrackAppStorePurchase(e, result => ReportVerification("iOS", productId, result));
         }
 
         static void ReportVerification(string platform, string productId, AdjustPurchaseVerificationResult result)
         {
-            string status = result?.VerificationStatus ?? "no_answer";
-            int code = result?.Code ?? 0;
-            string outcome = VerificationOutcome(status, code);
-            string detail = $"{platform} purchase verification: status={status}, code={code}, product={productId}";
+            string code = VerificationCode(result);
+            string detail = $"{platform} purchase verification: status={result.VerificationStatus}, code={result.Code}";
             PaletteLog.Vital($"[Palette:Adjust] {detail}");
-            PaletteLog.Verbose($"[Palette:Adjust] {platform} purchase verification message: {result?.Message}");
-            if (outcome == "purchase_verification_failed")
-                PaletteLog.Warning($"[Palette:Adjust] Adjust did not verify the purchase of '{productId}' (code {code}).");
-            AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted, outcome, detail);
-            SendVerificationEvent(status, code, result?.Message, productId);
-        }
-
-        static string VerificationOutcome(string status, int code)
-        {
-            if (code == 20040) return "purchase_verification_environment_mismatch";
-            return string.Equals(status, "success", StringComparison.OrdinalIgnoreCase)
-                ? "purchase_verified"
-                : "purchase_verification_failed";
-        }
-
-        static void SendVerificationEvent(string status, int code, string message, string productId) =>
+            PaletteLog.Verbose($"[Palette:Adjust] {platform} purchase verification message: {result.Message}");
+            if (code == "purchase_verification_failed")
+                PaletteLog.Warning($"[Palette:Adjust] Adjust did not verify the purchase of '{productId}' (code {result.Code}).");
+            AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted, code, detail);
             FirebaseAdapter.TrackEvent("sorolla_purchase_verification", new Dictionary<string, object>
             {
-                { "status", status },
-                { "code", code },
-                { "message", message },
+                { "status", result.VerificationStatus },
+                { "code", result.Code },
+                { "message", result.Message },
                 { "product_id", productId },
             });
+        }
+
+        static string VerificationCode(AdjustPurchaseVerificationResult result)
+        {
+            if (result == null) return "purchase_verification_failed";
+            if (result.Code == 20040) return "purchase_verification_environment_mismatch";
+
+            string status = result.VerificationStatus ?? "";
+            bool verified = status.IndexOf("success", StringComparison.OrdinalIgnoreCase) >= 0
+                || (status.IndexOf("verified", StringComparison.OrdinalIgnoreCase) >= 0
+                    && status.IndexOf("not_verified", StringComparison.OrdinalIgnoreCase) < 0);
+            return verified ? "purchase_verified" : "purchase_verification_failed";
+        }
+
+        public void TrackPurchaseAndroid(string eventToken, double amount, string currency, string productId, string purchaseToken, string deduplicationId)
+        {
+            if (!_init)
+            {
+                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchDropped,
+                    "purchase_before_init", "Android purchase tracked before init");
+                return;
+            }
+            var e = BuildPurchaseEvent(eventToken, amount, currency, productId, deduplicationId);
+            e.PurchaseToken = purchaseToken;
+            Adjust.VerifyAndTrackPlayStorePurchase(e, result => ReportVerification("Android", productId, result));
+        }
+
+        public void TrackPurchaseSimple(string eventToken, double amount, string currency, string deduplicationId, string productId)
+        {
+            if (!_init)
+            {
+                AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchDropped,
+                    "purchase_before_init", "Purchase tracked before init");
+                return;
+            }
+            var e = BuildPurchaseEvent(eventToken, amount, currency, productId, deduplicationId);
+            Adjust.TrackEvent(e);
+            AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted,
+                "purchase_sent", "Purchase event sent without verification");
+            FirebaseAdapter.TrackEvent("sorolla_purchase_verification", new Dictionary<string, object>
+            {
+                { "status", "not_checked" },
+                { "code", 0 },
+                { "message", "Sent to Adjust without verification." },
+                { "product_id", productId },
+            });
+        }
 
         private AdjustEvent BuildPurchaseEvent(string eventToken, double amount, string currency,
             string productId, string deduplicationId)

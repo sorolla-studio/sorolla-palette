@@ -300,9 +300,8 @@ namespace Sorolla.Palette
         }
 
 #if SOROLLA_ADJUST_ENABLED && ADJUST_SDK_INSTALLED
-        static void StartAdjust()
+        static void InitializeAdjust()
         {
-            if (Config == null || Config.isPrototypeMode) return;
             if (string.IsNullOrEmpty(Config.adjustAppToken))
             {
                 PaletteLog.Error($"{Tag} Adjust App Token not configured.");
@@ -317,7 +316,6 @@ namespace Sorolla.Palette
             SorollaDiagnostics.RecordAdjustConfiguration(true, environment.ToString());
             PaletteLog.Vital($"{Tag} Initializing Adjust ({environment})...");
             AdjustAdapter.Initialize(Config.adjustAppToken, environment, VerboseLogging);
-            AdjustAdapter.UpdateConsent(s_adConsent);
         }
 
 #endif
@@ -487,16 +485,11 @@ namespace Sorolla.Palette
             s_pendingEvents.Flush(e => PaletteLog.Warning($"{Tag} Queued event threw during flush: {e.Message}"));
         }
 
-        static void CompleteInitialization()
+        static void CompleteInitialization(Action beforeFlush = null)
         {
             if (IsInitialized) return;
-#if SOROLLA_ADJUST_ENABLED && ADJUST_SDK_INSTALLED
-            SafeInit("Adjust", StartAdjust);
-#endif
             IsInitialized = true;
-#if SOROLLA_MAX_ENABLED && APPLOVIN_MAX_INSTALLED
-            TrackConsentResolved();
-#endif
+            beforeFlush?.Invoke();
             FlushPending();
             OnInitialized?.Invoke();
             PaletteLog.Vital($"{Tag} Ready!");
@@ -572,7 +565,7 @@ namespace Sorolla.Palette
 
             MaxAdapter.OnAdLoadingStateChanged += OnMaxAdLoadingStateChanged;
 
-            MaxAdapter.OnSdkInitialized += CompleteInitialization;
+            MaxAdapter.OnSdkInitialized += OnMaxSdkInitialized;
 
             MaxAdapter.Initialize(
                 Config.rewardedAdUnit.Current,
@@ -583,25 +576,39 @@ namespace Sorolla.Palette
             return true;
         }
 
-        static void TrackConsentResolved()
+        static void OnMaxSdkInitialized()
         {
-            var resolved = new Dictionary<string, object>
+            bool consent = s_adConsent;
+
+#if SOROLLA_ADJUST_ENABLED && ADJUST_SDK_INSTALLED
+            bool isPrototype = Config == null || Config.isPrototypeMode;
+            if (!isPrototype && Config != null)
             {
-                { "gdpr", ConsentCoordinator.GdprString(ConsentStatus) },
-                { "personalized_ads", ConsentCoordinator.AdPersonalizationAllowed(s_adConsent) },
-                { "analytics", ConsentStatus != Adapters.ConsentStatus.Denied },
-            };
-#if UNITY_IOS && !UNITY_EDITOR
-            resolved["att_status"] = AttString(ATTBridge.GetStatus());
+                InitializeAdjust();
+                AdjustAdapter.UpdateConsent(consent);
+            }
 #endif
-            TrackEvent("consent_resolved", resolved);
-#if UNITY_IOS && !UNITY_EDITOR
-            TrackEvent("att_decision", new Dictionary<string, object>
+
+            CompleteInitialization(() =>
             {
-                { "att_status", AttString(ATTBridge.GetStatus()) },
-                { "source", "max" },
+                var resolved = new Dictionary<string, object>
+                {
+                    { "gdpr", ConsentCoordinator.GdprString(ConsentStatus) },
+                    { "personalized_ads", ConsentCoordinator.AdPersonalizationAllowed(consent) },
+                    { "analytics", ConsentStatus != Adapters.ConsentStatus.Denied },
+                };
+#if UNITY_IOS && !UNITY_EDITOR
+                resolved["att_status"] = AttString(ATTBridge.GetStatus());
+#endif
+                TrackEvent("consent_resolved", resolved);
+#if UNITY_IOS && !UNITY_EDITOR
+                TrackEvent("att_decision", new Dictionary<string, object>
+                {
+                    { "att_status", AttString(ATTBridge.GetStatus()) },
+                    { "source", "max" },
+                });
+#endif
             });
-#endif
         }
 
         static void LogConsentDiagnostics(bool umpAnswered)
