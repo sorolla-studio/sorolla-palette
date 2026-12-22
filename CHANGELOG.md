@@ -10,8 +10,9 @@ All notable changes to this project will be documented in this file.
   recognises them from Apple's signed transaction and sends the same purchase event without verification. Nothing to
   change in the game. TestFlight and other sandbox sales of them are not sent to Adjust production.
   `sorolla_purchase_verification` reports these purchases with `status` `not_checked`.
-- Adjust now starts when AppLovin MAX cannot (offline launch, ad blocker, missing answer after 30 seconds). Before, such
-  a session had no Adjust attribution, and a purchase made in it was left out of Adjust revenue for good.
+- Adjust now starts when AppLovin MAX cannot, or gives no answer within 30 seconds. Before, such a session had no Adjust
+  attribution, and a purchase made in it was left out of Adjust revenue for good. An offline launch was not affected: MAX
+  still answers.
   `consent_resolved` and `att_decision` are now sent in those sessions too, with the same parameters.
 - Vitals and the QA snapshot keep a purchase Adjust refused on screen for the session, with its product ID. A later
   verified purchase used to hide it.

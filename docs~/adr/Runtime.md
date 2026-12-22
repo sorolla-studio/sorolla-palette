@@ -291,7 +291,7 @@ Catch-continue per event: one vendor throw must not strand the rest of the queue
 
 The one ready transition, shared by every init path: MAX answered, MAX could not start, the MAX
 watchdog ran out, or the build has no MAX. Adjust starts here and not in the MAX callback, so a
-player whose MAX never starts (offline, ad blocker) is still attributed and their purchases still
+player whose MAX never answers is still attributed and their purchases still
 count. AppLovin asks for other SDKs to start inside its callback; on a normal launch they do.
 
 The order is the contract: Adjust first, because the flushed queue can hold a purchase and a purchase
