@@ -235,7 +235,14 @@ namespace Sorolla.Palette.Adapters
             var e = BuildPurchaseEvent(eventToken, amount, currency, productId, deduplicationId);
             Adjust.TrackEvent(e);
             AdapterDiagnostics.Record(AdapterDiagnosticVendor.Adjust, AdapterDiagnosticStatus.DispatchAccepted,
-                "purchase_sent", "Purchase event sent");
+                "purchase_sent", "Purchase event sent without verification");
+            FirebaseAdapter.TrackEvent("sorolla_purchase_verification", new Dictionary<string, object>
+            {
+                { "status", "not_checked" },
+                { "code", 0 },
+                { "message", "Sent to Adjust without verification." },
+                { "product_id", productId },
+            });
         }
 
         private AdjustEvent BuildPurchaseEvent(string eventToken, double amount, string currency,

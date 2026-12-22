@@ -35,6 +35,14 @@ namespace Sorolla.Palette.Editor.Tests
             Assert.IsNull(StoreEnvironmentResolver.DecodeJwsEnvironment(BuildJws(@"{}")));
         }
 
+        [TestCase("Non-Renewing Subscription", true)]
+        [TestCase("Auto-Renewable Subscription", false)]
+        [TestCase("Consumable", false)]
+        public void IsNonRenewingSubscription_ReadsTheTypeClaim(string type, bool expected)
+        {
+            Assert.AreEqual(expected, StoreEnvironmentResolver.IsNonRenewingSubscription(BuildJws($@"{{""type"":""{type}""}}")));
+        }
+
         static string BuildJws(string payloadJson)
         {
             return "e30." + Base64UrlEncode(Encoding.UTF8.GetBytes(payloadJson)) + ".sig";

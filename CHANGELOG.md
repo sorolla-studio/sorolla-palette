@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- Adjust left App Store non-renewing subscriptions out of revenue: it refuses to verify them (code 20043). Palette now
+  recognises them from Apple's signed transaction and sends the same purchase event without verification. Nothing to
+  change in the game. TestFlight and other sandbox sales of them are not sent to Adjust production.
+  `sorolla_purchase_verification` reports these purchases with `status` `not_checked`.
+
 ## [4.2.0] - 2026-12-01
 
 ### Added

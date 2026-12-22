@@ -9,9 +9,20 @@ namespace Sorolla.Palette.Purchasing
     {
         const string Tag = "[Palette:StoreEnvironmentResolver]";
 
-        [Serializable] class JwsEnvironmentClaim { public string environment; }
+        const string NonRenewingSubscription = "Non-Renewing Subscription";
+
+        [Serializable] class JwsClaims { public string environment; public string type; }
 
         public static string DecodeJwsEnvironment(string jws)
+        {
+            string env = DecodeJwsClaims(jws)?.environment;
+            return string.IsNullOrEmpty(env) ? null : NormalizeStoreEnvironment(env);
+        }
+
+        public static bool IsNonRenewingSubscription(string jws) =>
+            DecodeJwsClaims(jws)?.type == NonRenewingSubscription;
+
+        static JwsClaims DecodeJwsClaims(string jws)
         {
             if (string.IsNullOrEmpty(jws)) return null;
             string[] parts = jws.Split('.');
@@ -19,13 +30,11 @@ namespace Sorolla.Palette.Purchasing
             try
             {
                 string payloadJson = Encoding.UTF8.GetString(Base64UrlDecode(parts[1]));
-                JwsEnvironmentClaim claim = JsonUtility.FromJson<JwsEnvironmentClaim>(payloadJson);
-                string env = claim?.environment;
-                return string.IsNullOrEmpty(env) ? null : NormalizeStoreEnvironment(env);
+                return JsonUtility.FromJson<JwsClaims>(payloadJson);
             }
             catch (Exception e)
             {
-                PaletteLog.Verbose($"{Tag} Could not decode JWS environment claim: {e.Message}");
+                PaletteLog.Verbose($"{Tag} Could not decode JWS claims: {e.Message}");
                 return null;
             }
         }

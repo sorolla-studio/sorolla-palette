@@ -62,14 +62,15 @@ namespace Sorolla.Palette
                 transactionId:    raw.Value.TransactionId,
                 purchaseToken:    purchaseToken,
                 storeEnvironment: raw.Value.StoreEnvironment,
-                dedupKey:         raw.Value.DedupKey);
+                dedupKey:         raw.Value.DedupKey,
+                isNonRenewingSubscription: raw.Value.IsNonRenewingSubscription);
         }
 
 #endif
 
         internal static void TrackPurchase(double amount, string currency = "USD",
             string productId = null, string transactionId = null, string purchaseToken = null,
-            string storeEnvironment = null, string dedupKey = null)
+            string storeEnvironment = null, string dedupKey = null, bool isNonRenewingSubscription = false)
         {
             if (amount <= 0)
             {
@@ -123,11 +124,16 @@ namespace Sorolla.Palette
                 });
 
 #if SOROLLA_ADJUST_ENABLED && ADJUST_SDK_INSTALLED
-                if (!string.IsNullOrEmpty(Config?.adjustPurchaseEventToken))
+                if (string.IsNullOrEmpty(Config?.adjustPurchaseEventToken))
+                    PaletteLog.WarningOnce("purchase.adjust.token_missing", $"{Tag} TrackPurchase: Adjust purchase event token not configured; Adjust purchase revenue skipped.");
+                else if (!isNonRenewingSubscription)
                     AdjustAdapter.TrackPurchase(Config.adjustPurchaseEventToken, amount, currency,
                         productId, transactionId, purchaseToken);
+                else if (storeEnvironment == "production" || Config.adjustSandboxMode)
+                    AdjustAdapter.TrackPurchaseUnverified(Config.adjustPurchaseEventToken, amount, currency,
+                        productId, transactionId);
                 else
-                    PaletteLog.WarningOnce("purchase.adjust.token_missing", $"{Tag} TrackPurchase: Adjust purchase event token not configured; Adjust purchase revenue skipped.");
+                    PaletteLog.Vital($"{Tag} TrackPurchase: '{productId}' is a {storeEnvironment} non-renewing subscription - not sent to Adjust production, which cannot tell it from a real sale.");
 #endif
 
 #if FIREBASE_ANALYTICS_INSTALLED

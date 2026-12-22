@@ -96,6 +96,12 @@ namespace Sorolla.Palette.Adapters
             s_impl?.TrackPurchase(eventToken, amount, currency, productId, transactionId, purchaseToken);
         }
 
+        public static void TrackPurchaseUnverified(string eventToken, double amount, string currency,
+            string productId, string deduplicationId)
+        {
+            s_impl?.TrackPurchaseSimple(eventToken, amount, currency, deduplicationId, productId);
+        }
+
         public static void SetUserId(string userId)
         {
             s_impl?.SetUserId(userId);

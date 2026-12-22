@@ -14,9 +14,10 @@ namespace Sorolla.Palette.Purchasing
         public readonly string Receipt;
         public readonly string DedupKey;
         public readonly string StoreEnvironment;
+        public readonly bool IsNonRenewingSubscription;
 
         public RawPurchaseData(string productId, string rawCurrency, decimal rawPrice, string transactionId,
-            string receipt, string dedupKey, string storeEnvironment)
+            string receipt, string dedupKey, string storeEnvironment, bool isNonRenewingSubscription)
         {
             ProductId = productId;
             RawCurrency = rawCurrency;
@@ -25,6 +26,7 @@ namespace Sorolla.Palette.Purchasing
             Receipt = receipt;
             DedupKey = dedupKey;
             StoreEnvironment = storeEnvironment;
+            IsNonRenewingSubscription = isNonRenewingSubscription;
         }
     }
 
@@ -47,7 +49,8 @@ namespace Sorolla.Palette.Purchasing
                 transactionId: transactionId,
                 receipt: order.Info?.Receipt,
                 dedupKey: ResolveDedupKey(order, transactionId),
-                storeEnvironment: ResolveStoreEnvironment(order));
+                storeEnvironment: ResolveStoreEnvironment(order),
+                isNonRenewingSubscription: ResolveIsNonRenewingSubscription(order));
         }
 
         static string ResolveDedupKey(PendingOrder order, string transactionId)
@@ -65,6 +68,15 @@ namespace Sorolla.Palette.Purchasing
             return StoreEnvironmentResolver.DecodeJwsEnvironment(order?.Info?.Apple?.jwsRepresentation);
 #else
             return null;
+#endif
+        }
+
+        static bool ResolveIsNonRenewingSubscription(PendingOrder order)
+        {
+#if UNITY_IOS
+            return StoreEnvironmentResolver.IsNonRenewingSubscription(order?.Info?.Apple?.jwsRepresentation);
+#else
+            return false;
 #endif
         }
 

@@ -54,6 +54,13 @@ VND/IDR purchases) can't silently overflow to a wrong/negative value (B-19).
 Single builder for the purchase data-quality-failure diagnostic event so both TrackPurchase
 overloads report the same shape instead of two independently drifting payloads.
 
+## Governs: Runtime/Purchasing/StoreEnvironmentResolver.cs (StoreEnvironmentResolver.IsNonRenewingSubscription)
+
+Adjust refuses to verify an App Store non-renewing subscription (20043 "invalid purchase flow") and leaves refused
+revenue out of its reports. A plain trackEvent carrying both the product ID and the transaction ID is left out too; with
+the product ID alone it counts, so this path never sets the transaction ID. Verification also kept sandbox sales out, so
+here Palette does it.
+
 ## Governs: Runtime/Purchasing/PurchaseDedupLedger.cs (PurchaseDedupLedger)
 
 <summary>
